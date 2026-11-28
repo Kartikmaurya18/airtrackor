@@ -29,7 +29,8 @@ public record AeroTrackProperties(
         @NotNull @Valid Realtime realtime,
         @NotNull @Valid History history,
         @NotNull @Valid Airports airports,
-        @NotNull @Valid FlightInfo flightInfo) {
+        @NotNull @Valid FlightInfo flightInfo,
+        @NotNull @Valid Weather weather) {
 
     public enum SourceType { SYNTHETIC, ADSBFI }
 
@@ -52,7 +53,26 @@ public record AeroTrackProperties(
             @DecimalMin("5") @DecimalMax("1500") double radiusNm,
             @NotNull Duration pollInterval,
             long seed,
-            @DecimalMin("0") @DecimalMax("1") double faultRate) {
+            @DecimalMin("0") @DecimalMax("1") double faultRate,
+            @NotNull @Valid Scenario scenario) {
+    }
+
+    /**
+     * Simulated airport traffic (arrivals on one runway, go-arounds, holding, departures) so the airport-status
+     * feature can be demonstrated without real data. The runway threshold and heading are the landing direction.
+     */
+    public record Scenario(
+            boolean enabled,
+            @DecimalMin("-90") @DecimalMax("90") double airportLat,
+            @DecimalMin("-180") @DecimalMax("180") double airportLon,
+            int elevationFt,
+            @DecimalMin("-90") @DecimalMax("90") double thresholdLat,
+            @DecimalMin("-180") @DecimalMax("180") double thresholdLon,
+            @DecimalMin("0") @DecimalMax("360") double runwayHeadingDeg,
+            @Min(0) @Max(50) int arrivals,
+            @Min(0) @Max(20) int holding,
+            @Min(0) @Max(20) int departures,
+            @DecimalMin("0") @DecimalMax("1") double goAroundRate) {
     }
 
     public record AdsbFi(
@@ -114,6 +134,7 @@ public record AeroTrackProperties(
             boolean enabled,
             boolean importOnStart,
             @NotBlank String csvUrl,
+            @NotBlank String runwaysCsvUrl,
             @NotEmpty List<String> countries,
             @NotEmpty List<String> types) {
     }
@@ -122,6 +143,14 @@ public record AeroTrackProperties(
      * Airline names and routes from Virtual Radar Server's standing data (CC0, community-maintained), fetched
      * per file when an aircraft is selected and cached in memory.
      */
+    /** Airport weather (METAR) from aviationweather.gov, cached per station. */
+    public record Weather(
+            boolean enabled,
+            @NotBlank String baseUrl,
+            @NotNull Duration cacheTtl,
+            @NotNull Duration timeout) {
+    }
+
     public record FlightInfo(
             boolean enabled,
             @NotBlank String baseUrl,

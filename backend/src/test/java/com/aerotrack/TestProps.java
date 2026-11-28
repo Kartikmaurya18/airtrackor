@@ -27,7 +27,7 @@ public final class TestProps {
                 AeroTrackProperties.SourceType.SYNTHETIC,
                 new Freshness(Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofSeconds(20)),
                 new State(5, 1200, Duration.ofSeconds(30)),
-                new Synthetic(count, 19.0896, 72.8656, 150, Duration.ofSeconds(1), 42, faultRate),
+                new Synthetic(count, 19.0896, 72.8656, 150, Duration.ofSeconds(1), 42, faultRate, scenario(false)),
                 new AdsbFi("https://opendata.adsb.fi/api", 19.0896, 72.8656, 100, Duration.ofSeconds(5),
                         Duration.ofSeconds(10), "test"),
                 new Realtime(Duration.ofSeconds(1), Duration.ofSeconds(10), 10, Duration.ofSeconds(10), 60, 10_000, 4096, 30,
@@ -36,10 +36,18 @@ public final class TestProps {
                                 new AeroTrackProperties.LodTier(7, Duration.ofSeconds(3)))),
                 new AeroTrackProperties.History(false, Duration.ofSeconds(10), 15, 1000, Duration.ofDays(7),
                         List.of("synthetic"), 200_000, 5000, Duration.ofSeconds(2), Duration.ofHours(24)),
-                new AeroTrackProperties.Airports(false, false, "classpath:airports/sample.csv", List.of("IN"),
+                new AeroTrackProperties.Airports(false, false, "classpath:airports/sample.csv",
+                        "classpath:airports/runways-sample.csv", List.of("IN"),
                         List.of("large_airport", "medium_airport", "small_airport")),
                 new AeroTrackProperties.FlightInfo(true, "classpath:standing-data", Duration.ofHours(24),
-                        Duration.ofSeconds(5)));
+                        Duration.ofSeconds(5)),
+                new AeroTrackProperties.Weather(false, "http://localhost:1", Duration.ofMinutes(5),
+                        Duration.ofSeconds(2)));
+    }
+
+    /** Mumbai runway 27 scenario, as in application.yml. */
+    public static AeroTrackProperties.Scenario scenario(boolean enabled) {
+        return new AeroTrackProperties.Scenario(enabled, 19.0887, 72.8679, 39, 19.0889, 72.881104, 269, 6, 4, 3, 0.1);
     }
 
     /** A complete, valid report for one aircraft at the given position and time. */

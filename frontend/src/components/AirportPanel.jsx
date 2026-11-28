@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getJson } from '../lib/api.js'
 import { fmt } from '../lib/format.js'
+import AirportStatus from './AirportStatus.jsx'
 
 const TYPE_LABEL = {
   large_airport: 'Large airport',
@@ -38,7 +39,7 @@ export default function AirportPanel({ code, onClose, onSelectAircraft }) {
   const a = state.data?.airport
   const live = state.data?.live
   return (
-    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
+    <aside className="pointer-events-auto max-h-[calc(100vh-6rem)] w-96 max-w-[calc(100vw-1.5rem)] overflow-auto rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
       <header className="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3">
         <div>
           <h2 className="text-lg leading-tight font-semibold text-gray-900">{a?.name ?? code}</h2>
@@ -56,6 +57,8 @@ export default function AirportPanel({ code, onClose, onSelectAircraft }) {
 
       {state.loading && <p className="px-4 py-3 text-gray-500">Loading…</p>}
       {state.error && <p className="px-4 py-3 text-gray-500">{state.error}</p>}
+
+      {a && <AirportStatus code={code} />}
 
       {a && (
         <>

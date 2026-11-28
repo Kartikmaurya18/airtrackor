@@ -54,6 +54,19 @@ aerotrack:
     poll-interval: 1s
     seed: 42
     fault-rate: 0.0          # 0..1; injects duplicates, late data, missing coordinates and jumps
+    # Simulated airport traffic for the airport-status feature: Mumbai (VABB), landing runway 27.
+    scenario:
+      enabled: true
+      airport-lat: 19.0887
+      airport-lon: 72.8679
+      elevation-ft: 39
+      threshold-lat: 19.0889     # runway 27 threshold (OurAirports runways.csv)
+      threshold-lon: 72.881104
+      runway-heading-deg: 269
+      arrivals: 6
+      holding: 4
+      departures: 3
+      go-around-rate: 0.1
 
   adsbfi:
     base-url: https://opendata.adsb.fi/api
@@ -103,11 +116,19 @@ aerotrack:
     enabled: false
     import-on-start: true
     csv-url: https://davidmegginson.github.io/ourairports-data/airports.csv
+    runways-csv-url: https://davidmegginson.github.io/ourairports-data/runways.csv
     countries: [IN]
     types: [large_airport, medium_airport, small_airport, seaplane_base]
 
   # Airline and route for a callsign: Virtual Radar Server standing data (CC0, community-maintained; routes
   # can be out of date). Files are fetched when an aircraft is selected and kept in memory.
+  # Airport weather reports (METAR) for the airport status panel: US government data, public domain.
+  weather:
+    enabled: true
+    base-url: https://aviationweather.gov/api/data
+    cache-ttl: 5m
+    timeout: 10s
+
   flight-info:
     enabled: true
     base-url: https://raw.githubusercontent.com/vradarserver/standing-data/main

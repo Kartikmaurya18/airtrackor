@@ -1,0 +1,4 @@
+"id","airport_ref","airport_ident","length_ft","width_ft","surface","lighted","closed","le_ident","le_latitude_deg","le_longitude_deg","le_elevation_ft","le_heading_degT","le_displaced_threshold_ft","he_ident","he_latitude_deg","he_longitude_deg","he_elevation_ft","he_heading_degT","he_displaced_threshold_ft"
+236761,26434,"VABB",11511,197,"ASP",1,0,"09",19.0884,72.848,15,89,465,"27",19.0889,72.881104,22,269,1581
+236762,26434,"VABB",9419,148,"ASP",1,0,"14",19.098499298095703,72.8572998046875,37,134.2,1238,"32",19.08009910583496,72.877197265625,26,314.2,853
+999001,1,"KJFK",10000,150,"ASP",1,0,"04L",40.6,-73.8,10,31,,"22R",40.65,-73.75,10,211,

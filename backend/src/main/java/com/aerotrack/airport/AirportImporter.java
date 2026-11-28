@@ -68,13 +68,16 @@ public class AirportImporter {
         }
         Thread.ofVirtual().name("airport-import").start(() -> {
             try {
-                if (repository.count() > 0) {
-                    return;
+                if (repository.count() == 0) {
+                    int n = importFrom(cfg.csvUrl());
+                    log.info("Imported {} airports ({}) from {}", n, cfg.countries(), cfg.csvUrl());
                 }
-                int n = importFrom(cfg.csvUrl());
-                log.info("Imported {} airports ({}) from {}", n, cfg.countries(), cfg.csvUrl());
+                if (repository.runwayCount() == 0) {
+                    int r = importRunwaysFrom(cfg.runwaysCsvUrl());
+                    log.info("Imported {} runways from {}", r, cfg.runwaysCsvUrl());
+                }
             } catch (Exception e) {
-                log.warn("Airport import failed; the map will have no airports until the next start: {}", e.toString());
+                log.warn("Airport import failed; airports or runways are missing until the next start: {}", e.toString());
             }
         });
     }
@@ -85,6 +88,92 @@ public class AirportImporter {
              CsvReader csv = new CsvReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             return importCsv(csv);
         }
+    }
+
+    /** Imports runways for airports already in the table (OurAirports runways.csv). Returns rows imported. */
+    public int importRunwaysFrom(String location) throws IOException, InterruptedException {
+        java.util.Set<String> idents = java.util.Set.copyOf(jdbc.queryForList("SELECT ident FROM airport", String.class));
+        if (idents.isEmpty()) {
+            return 0;
+        }
+        try (InputStream in = open(location);
+             CsvReader csv = new CsvReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            List<String> header = csv.next();
+            if (header == null) {
+                return 0;
+            }
+            Map<String, Integer> col = new HashMap<>();
+            for (int i = 0; i < header.size(); i++) {
+                col.put(header.get(i).trim().toLowerCase(Locale.ROOT), i);
+            }
+            List<Runway> batch = new ArrayList<>(BATCH);
+            int total = 0;
+            List<String> row;
+            while ((row = csv.next()) != null) {
+                Runway r = parseRunway(row, col);
+                if (r != null && idents.contains(r.airportIdent())) {
+                    batch.add(r);
+                    if (batch.size() == BATCH) {
+                        total += writeRunways(batch);
+                        batch.clear();
+                    }
+                }
+            }
+            return total + writeRunways(batch);
+        }
+    }
+
+    static Runway parseRunway(List<String> row, Map<String, Integer> col) {
+        try {
+            String length = blankToNull(get(row, col, "length_ft"));
+            return new Runway(
+                    Long.parseLong(get(row, col, "id").trim()),
+                    get(row, col, "airport_ident").trim(),
+                    length == null ? null : (int) Math.round(Double.parseDouble(length)),
+                    "1".equals(get(row, col, "closed").trim()),
+                    blankToNull(get(row, col, "le_ident")),
+                    num(get(row, col, "le_latitude_deg")), num(get(row, col, "le_longitude_deg")),
+                    num(get(row, col, "le_heading_degt")),
+                    blankToNull(get(row, col, "he_ident")),
+                    num(get(row, col, "he_latitude_deg")), num(get(row, col, "he_longitude_deg")),
+                    num(get(row, col, "he_heading_degt")));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private int writeRunways(List<Runway> batch) {
+        if (batch.isEmpty()) {
+            return 0;
+        }
+        jdbc.batchUpdate("""
+                INSERT INTO runway (id, airport_ident, length_ft, closed, le_ident, le_lat, le_lon, le_heading_deg,
+                    he_ident, he_lat, he_lon, he_heading_deg, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+                ON CONFLICT (id) DO UPDATE SET airport_ident = excluded.airport_ident, length_ft = excluded.length_ft,
+                    closed = excluded.closed, le_ident = excluded.le_ident, le_lat = excluded.le_lat,
+                    le_lon = excluded.le_lon, le_heading_deg = excluded.le_heading_deg, he_ident = excluded.he_ident,
+                    he_lat = excluded.he_lat, he_lon = excluded.he_lon, he_heading_deg = excluded.he_heading_deg,
+                    updated_at = now()""", batch, batch.size(), (ps, r) -> {
+            ps.setLong(1, r.id());
+            ps.setString(2, r.airportIdent());
+            ps.setObject(3, r.lengthFt(), java.sql.Types.INTEGER);
+            ps.setBoolean(4, r.closed());
+            ps.setString(5, r.leIdent());
+            ps.setObject(6, r.leLat(), java.sql.Types.DOUBLE);
+            ps.setObject(7, r.leLon(), java.sql.Types.DOUBLE);
+            ps.setObject(8, r.leHeadingDeg(), java.sql.Types.DOUBLE);
+            ps.setString(9, r.heIdent());
+            ps.setObject(10, r.heLat(), java.sql.Types.DOUBLE);
+            ps.setObject(11, r.heLon(), java.sql.Types.DOUBLE);
+            ps.setObject(12, r.heHeadingDeg(), java.sql.Types.DOUBLE);
+        });
+        return batch.size();
+    }
+
+    private static Double num(String s) {
+        String t = blankToNull(s);
+        return t == null ? null : Double.parseDouble(t);
     }
 
     int importCsv(CsvReader csv) throws IOException {

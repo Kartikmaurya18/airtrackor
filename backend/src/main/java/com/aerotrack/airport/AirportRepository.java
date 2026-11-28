@@ -64,6 +64,26 @@ public class AirportRepository {
                 .query(AirportRepository::airport).optional();
     }
 
+    public long runwayCount() {
+        return jdbc.sql("SELECT count(*) FROM runway").query(Long.class).single();
+    }
+
+    /** Open runways of an airport, by OurAirports ident (e.g. VABB), longest first. */
+    public List<Runway> runways(String airportIdent) {
+        return jdbc.sql("""
+                        SELECT id, airport_ident, length_ft, closed, le_ident, le_lat, le_lon, le_heading_deg,
+                               he_ident, he_lat, he_lon, he_heading_deg
+                        FROM runway WHERE airport_ident = ? AND NOT closed ORDER BY length_ft DESC NULLS LAST""")
+                .param(airportIdent)
+                .query((rs, n) -> new Runway(rs.getLong("id"), rs.getString("airport_ident"),
+                        (Integer) rs.getObject("length_ft"), rs.getBoolean("closed"),
+                        rs.getString("le_ident"), (Double) rs.getObject("le_lat"), (Double) rs.getObject("le_lon"),
+                        (Double) rs.getObject("le_heading_deg"),
+                        rs.getString("he_ident"), (Double) rs.getObject("he_lat"), (Double) rs.getObject("he_lon"),
+                        (Double) rs.getObject("he_heading_deg")))
+                .list();
+    }
+
     private static Airport airport(ResultSet rs, int n) throws SQLException {
         return new Airport(rs.getLong("id"), rs.getString("ident"), rs.getString("type"), rs.getString("name"),
                 rs.getString("icao_code"), rs.getString("iata_code"), rs.getString("municipality"),

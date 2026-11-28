@@ -2,6 +2,8 @@ package com.aerotrack.api;
 
 import com.aerotrack.airport.Airport;
 import com.aerotrack.airport.AirportRepository;
+import com.aerotrack.airportstatus.AirportStatusService;
+import com.aerotrack.provider.AircraftProvider;
 import com.aerotrack.config.AeroTrackProperties;
 import com.aerotrack.model.BoundingBox;
 import com.aerotrack.state.StateStore;
@@ -30,13 +32,32 @@ public class AirportController {
     private final StateStore store;
     private final Clock clock;
     private final Duration liveFor;
+    private final AirportStatusService statusService;
+    private final AircraftProvider provider;
 
     public AirportController(ObjectProvider<AirportRepository> repository, StateStore store, Clock clock,
-                             AeroTrackProperties props) {
+                             AeroTrackProperties props, AirportStatusService statusService,
+                             AircraftProvider provider) {
         this.repository = repository;
         this.store = store;
         this.clock = clock;
         this.liveFor = props.freshness().liveFor();
+        this.statusService = statusService;
+        this.provider = provider;
+    }
+
+    /**
+     * "How is this airport doing right now?": holding, arrivals and departures, go-arounds, runway in use and the
+     * weather report. Estimated from live positions; not official.
+     */
+    @GetMapping("/{code}/status")
+    public AirportStatusService.AirportStatus status(@PathVariable String code) {
+        if (code.length() > 16) {
+            throw new IllegalArgumentException("code is too long");
+        }
+        AirportRepository repo = repo();
+        Airport a = repo.byCode(code).orElseThrow(() -> new NotFoundException("No airport with code " + code));
+        return statusService.status(a, repo.runways(a.ident()), provider.info().synthetic());
     }
 
     /** Search by code, name or city ({@code q}), or list airports in a map area ({@code bbox=west,south,east,north}). */

@@ -35,6 +35,7 @@ public class SyntheticProvider implements AircraftProvider {
     private final Clock clock;
     private final Random random;
     private final List<SimAircraft> fleet = new ArrayList<>();
+    private final AirportScenario scenario;
     private Instant lastTick;
 
     public SyntheticProvider(AeroTrackProperties props, Clock clock) {
@@ -44,6 +45,7 @@ public class SyntheticProvider implements AircraftProvider {
         for (int i = 0; i < cfg.aircraftCount(); i++) {
             fleet.add(spawn(i));
         }
+        this.scenario = cfg.scenario().enabled() ? new AirportScenario(cfg.scenario(), random) : null;
     }
 
     @Override
@@ -75,6 +77,10 @@ public class SyntheticProvider implements AircraftProvider {
             out.add(report);
             injectFaults(a, report, out);
             a.lastReport = report;
+        }
+        if (scenario != null) {
+            scenario.advance(dt);
+            out.addAll(scenario.reports(now));
         }
         return out;
     }

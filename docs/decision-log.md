@@ -26,6 +26,7 @@ where the build follows it, deviates from it, or found something it did not know
 | D-016 | 2026-11-29 | Scaling: protocol v2, level of detail by zoom, grid index |
 | D-017 | 2026-11-29 | Map setup on 'style.load', not 'load' |
 | D-018 | 2026-11-29 | Airline, flight number and route from VRS standing data (CC0) |
+| D-019 | 2026-11-29 | Airport status estimated from live positions, runways and METAR |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -223,3 +224,26 @@ updates within 2 s, ingest 28.8 ms p95. Reconnect storm (1,000 clients in 2 s): 
 29 Nov 2026, about 01:55 IST, adsb.fi, 250 nm around Delhi: 50 aircraft. Route found for 43 (86%), 5 had no
 recorded route (mostly letter-suffixed callsigns such as IGO365W), 2 had no airline callsign, and 1 found route
 did not fit the aircraft's position. Night-time traffic was mostly international overflights.
+
+### D-019 Airport status ("how is this airport right now?")
+`GET /api/v1/airports/{code}/status` (db profile). Estimated from live positions; not official.
+- **Track history:** one sample per aircraft every 5 s for 15 minutes, only below FL250 or on the ground. Kept
+  for 15 minutes after an aircraft leaves the map, so landed flights still count.
+- **Holding:** turned through at least 330 degrees in the last 10 minutes while staying within 10 nm of one spot,
+  below FL250 within 50 nm. Hold time is capped at about 15 minutes by the history length. Known false positive:
+  any aircraft flying a full circle (vectoring, or the simulator's random fleet).
+- **Arrivals / departures (15 min):** descended / climbed through 2,000 ft above the airport within 10 nm, or
+  touched down / lifted off within 3 nm. **Go-around:** descended (airborne) to below 1,200 ft within 5 nm, then
+  climbed 1,000 ft without landing; it replaces the arrival. A take-off is not a go-around.
+- **Runway in use:** votes from low aircraft and recent movements aligned within 20 degrees and 2 nm of a runway
+  direction. Runways: OurAirports `runways.csv` (public domain); 291 for Indian airports.
+- **Weather:** METAR from aviationweather.gov (US government, public domain), cached 5 minutes per station,
+  decoded locally (Indian visibility in metres, fog, mist, haze, smoke). Under 1,500 m or a ceiling under 500 ft
+  is "low visibility".
+- **Level:** Delays likely (3+ holding, a hold of 10+ min, 2+ go-arounds, or low visibility with 3+ arrivals
+  waiting), Busy (any holding or 8+ inbound), Normal, or Not enough data (nothing seen within 50 nm).
+- **Simulated airport scenario** (`aerotrack.synthetic.scenario`, on by default): Mumbai runway 27 arrivals on a
+  3 degree glide path, 10% go-arounds, a four-aircraft holding stack 18 nm north-east, departures. Synthetic
+  addresses and callsigns, and the status carries a "traffic is simulated" note.
+- Checked on 29 Nov 2026 after 6 minutes of the scenario: Delays likely, 5 holding up to 6 min, runway 27,
+  3 arrivals and 3 departures in 15 minutes; real METAR: wind 280/5 kt, 2,500 m in smoke.

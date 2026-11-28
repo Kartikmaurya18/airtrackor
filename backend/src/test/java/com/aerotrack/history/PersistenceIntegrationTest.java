@@ -34,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "aerotrack.synthetic.aircraft-count=20",
         "aerotrack.synthetic.radius-nm=40",
         "aerotrack.airports.csv-url=classpath:airports/sample.csv",
+        "aerotrack.airports.runways-csv-url=classpath:airports/runways-sample.csv",
+        "aerotrack.weather.enabled=false",
         "aerotrack.history.flush-interval=200ms",
 })
 class PersistenceIntegrationTest {
@@ -109,6 +111,15 @@ class PersistenceIntegrationTest {
                 .andExpect(jsonPath("$.live.radiusNm").value(30.0))
                 .andExpect(jsonPath("$.live.aircraft").isNumber());
         mvc.perform(get("/api/v1/airports/XXXX")).andExpect(status().isNotFound());
+
+        // Runways: only those of imported airports (the KJFK row in the sample is skipped).
+        awaitTrue(() -> jdbc.sql("SELECT count(*) FROM runway").query(Long.class).single() > 0, 20);
+        assertThat(jdbc.sql("SELECT count(*) FROM runway").query(Long.class).single()).isEqualTo(2);
+        mvc.perform(get("/api/v1/airports/BOM/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.airport").value("BOM"))
+                .andExpect(jsonPath("$.level").exists())
+                .andExpect(jsonPath("$.method").value(org.hamcrest.Matchers.containsString("not official")));
     }
 
     @Test

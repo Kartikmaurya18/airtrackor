@@ -5,7 +5,7 @@ picture; a React + MapLibre map receives live updates over WebSocket.
 
 Built phase by phase from the HLD ("AeroTrack India: HLD and roadmap", version 2 draft). Phases 1 to 4 are done
 (private MVP, stored history and airports, measured scaling); see [docs/roadmap-status.md](docs/roadmap-status.md)
-and [docs/performance.md](docs/performance.md).
+and [docs/performance.md](docs/performance.md). Everything done and left, section by section: [docs/hld-progress.md](docs/hld-progress.md).
 
 > **Data rules.** The default source is **synthetic** (simulated aircraft, clearly labelled). The adsb.fi
 > source is for **personal, non-commercial use only**: do not put it on a public site.
@@ -72,7 +72,7 @@ frontend/  React 19 + Vite + Tailwind 4 + MapLibre GL JS 6 (JavaScript)
   live/         plain-JS aircraft store, WebSocket / REST / benchmark feeds, protocol checks
   map/          MapLibre layers (one GeoJSON source, SDF icons), map component
   components/   status bar, search, details panel, banners
-docs/      decision log, WebSocket protocol, roadmap status, performance report, provider outreach
+docs/      HLD progress checklist, decision log, WebSocket protocol, roadmap status, performance, outreach
 scripts/   mumbai-check.ps1: 5-minute adsb.fi coverage check around Mumbai
            coverage-compare.mjs: adsb.fi vs adsb.lol vs OpenSky, same area, same moment
            loadtest-ws.mjs: WebSocket load test (clients with mixed viewports)
@@ -101,6 +101,7 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 | `GET /api/v1/aircraft/{icao24}/history?from=&to=` | Stored sampled positions (db profile) |
 | `GET /api/v1/airports?q=` or `?bbox=` | Airport search or airports in an area (db profile) |
 | `GET /api/v1/airports/{code}` | Airport plus live aircraft within 30 nm (db profile) |
+| `GET /api/v1/airports/{code}/status` | Estimated status: holding, runway in use, movements, go-arounds, weather (db profile) |
 | `GET /api/v1/health` | App and feed health (status, last success, data age) |
 | `WS /ws/aircraft` | Live stream; see [docs/websocket-protocol.md](docs/websocket-protocol.md) |
 | `GET /actuator/health`, `/actuator/metrics` | Infrastructure health and Micrometer metrics |
@@ -109,6 +110,7 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 
 Map: [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data © OpenStreetMap contributors. Airports:
 [OurAirports](https://ourairports.com/data/) (public domain). Airlines and routes:
-[Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (CC0). Check how
+[Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (CC0). Weather:
+[aviationweather.gov](https://aviationweather.gov) METAR (public domain). Check how
 Indian boundaries are drawn at every zoom level before any public release. Aircraft data in live mode:
 [adsb.fi](https://adsb.fi) (credit and link required).
