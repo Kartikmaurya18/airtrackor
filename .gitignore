@@ -1,0 +1,33 @@
+# Java / Maven
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+HELP.md
+
+# Node / Vite
+node_modules/
+dist/
+*.local
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Secrets and local config: never commit provider credentials
+.env
+.env.*
+!.env.example
+application-local.yml
+
+# Logs and test output
+*.log
+logs/
+scripts/out/
+
+# Playwright output
+test-results/
+playwright-report/

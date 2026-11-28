@@ -1,0 +1,8 @@
+"id","ident","type","name","latitude_deg","longitude_deg","elevation_ft","continent","iso_country","iso_region","municipality","scheduled_service","icao_code","iata_code","gps_code","local_code","home_link","wikipedia_link","keywords"
+900001,"VABB","large_airport","Chhatrapati Shivaji Maharaj International Airport",19.0887,72.8679,39,"AS","IN","IN-MM","Mumbai","yes","VABB","BOM","VABB",,,,"Bombay, Sahar"
+900002,"VIDP","large_airport","Indira Gandhi International Airport",28.5665,77.1031,777,"AS","IN","IN-DL","New Delhi","yes","VIDP","DEL","VIDP",,,,
+900003,"VOBL","large_airport","Kempegowda International Airport",13.1979,77.7063,3000,"AS","IN","IN-KA","Bengaluru","yes","VOBL","BLR","VOBL",,,,
+900004,"VA1X","small_airport","Juhu Aerodrome, ""Old"" Field",19.0981,72.8342,13,"AS","IN","IN-MM","Mumbai","no",,,"VAJJ",,,,
+900005,"IN-0001","heliport","Some Helipad",19.10,72.85,,"AS","IN","IN-MM","Mumbai","no",,,,,,,
+900006,"KJFK","large_airport","John F Kennedy International Airport",40.6398,-73.7789,13,"NA","US","US-NY","New York","yes","KJFK","JFK","KJFK",,,,
+900007,"VA2X","closed","Closed Strip",19.2,72.9,,"AS","IN","IN-MM","Mumbai","no",,,,,,,

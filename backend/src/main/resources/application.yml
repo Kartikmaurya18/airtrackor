@@ -1,0 +1,115 @@
+spring:
+  application:
+    name: aerotrack
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  # Persistence is off unless the "db" profile is active (application-db.yml clears this list).
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
+      - org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration
+      - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
+
+server:
+  port: 8081   # 8080 is taken by a local Jenkins on the dev machine
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    com.aerotrack: INFO
+
+aerotrack:
+  # synthetic (default; safe for demos) or adsbfi (private, personal, non-commercial use only)
+  source: synthetic
+
+  freshness:
+    live-for: 15s            # LIVE when position age <= 15 s
+    remove-after: 60s        # STALE between 15 and 60 s; removed after 60 s
+    feed-delayed-after: 20s  # no successful poll for this long => "feed delayed"
+
+  state:
+    trail-length: 60                # session trail points kept per aircraft (in memory)
+    max-plausible-speed-kt: 1200    # implied speed above this between fixes => position rejected
+    jump-check-window: 30s          # only compare against a previous fix this recent
+
+  synthetic:
+    aircraft-count: 300
+    center-lat: 19.0896      # Mumbai (CSMIA)
+    center-lon: 72.8656
+    radius-nm: 150
+    poll-interval: 1s
+    seed: 42
+    fault-rate: 0.0          # 0..1; injects duplicates, late data, missing coordinates and jumps
+
+  adsbfi:
+    base-url: https://opendata.adsb.fi/api
+    lat: 19.0896
+    lon: 72.8656
+    dist-nm: 100             # adsb.fi allows up to 250 nm
+    poll-interval: 5s        # public limit is 1 request per second; stay well under it
+    timeout: 10s
+    user-agent: aerotrack-prototype
+
+  realtime:
+    batch-interval: 1s
+    heartbeat-interval: 10s
+    max-sessions: 200
+    send-timeout: 10s          # a send blocked this long closes the connection; the client reconnects
+    max-bbox-span-deg: 60
+    max-snapshot-aircraft: 10000
+    max-inbound-message-bytes: 4096
+    max-subscribes-per-10s: 30
+    allowed-origins:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+    # Level of detail: zoomed-out clients see many aircraft, each moving only a pixel or two per second, so they
+    # get updates less often (newest state, coalesced). Tiers are checked in order; zoom >= 7 gets every batch.
+    lod:
+      - below-zoom: 5
+        update-interval: 10s
+      - below-zoom: 7
+        update-interval: 3s
+
+  # Phase 3: sampled position history (needs the "db" profile)
+  history:
+    enabled: false
+    sample-interval: 10s           # one point per aircraft every 10 s ...
+    significant-track-change-deg: 15   # ... or sooner on a turn
+    significant-altitude-change-ft: 1000  # ... or a climb/descent of this much, or ground/air change
+    retention: 7d                  # whole daily partitions older than this are dropped
+    store-sources:                 # only sources whose terms allow storing (adsb.fi does not)
+      - synthetic
+    queue-capacity: 200000
+    batch-size: 5000
+    flush-interval: 2s
+    max-window: 24h                # longest range one history request may ask for
+
+  # Phase 3: airports from OurAirports (public domain), imported once when the table is empty
+  airports:
+    enabled: false
+    import-on-start: true
+    csv-url: https://davidmegginson.github.io/ourairports-data/airports.csv
+    countries: [IN]
+    types: [large_airport, medium_airport, small_airport, seaplane_base]
+
+  # Airline and route for a callsign: Virtual Radar Server standing data (CC0, community-maintained; routes
+  # can be out of date). Files are fetched when an aircraft is selected and kept in memory.
+  flight-info:
+    enabled: true
+    base-url: https://raw.githubusercontent.com/vradarserver/standing-data/main
+    cache-ttl: 24h
+    timeout: 10s

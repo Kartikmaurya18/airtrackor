@@ -1,0 +1,21 @@
+# Phase 3 persistence. Enable with:  --spring.profiles.active=db   (start the database first: docker compose up -d)
+# Without this profile the app runs fully in memory: live map, REST and WebSocket work; history and airports
+# endpoints answer 503.
+spring:
+  autoconfigure:
+    exclude: ""   # re-enable the DataSource, JDBC and Flyway auto-configuration excluded in application.yml
+  datasource:
+    url: ${AEROTRACK_DB_URL:jdbc:postgresql://localhost:5442/aerotrack?reWriteBatchedInserts=true}
+    username: ${AEROTRACK_DB_USER:aerotrack}
+    password: ${AEROTRACK_DB_PASSWORD:aerotrack-dev}   # local development default only
+    hikari:
+      maximum-pool-size: 8
+      connection-timeout: 5000
+  flyway:
+    enabled: true
+
+aerotrack:
+  history:
+    enabled: true
+  airports:
+    enabled: true

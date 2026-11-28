@@ -1,0 +1,225 @@
+# Decision log
+
+Decisions and measurements made while building AeroTrack India. Each entry says what was decided, why, and
+when to revisit. Newest last. The HLD (version 2 draft, 28 Nov 2026) is the baseline; entries here record
+where the build follows it, deviates from it, or found something it did not know.
+
+| ID | Date | Decision |
+| --- | --- | --- |
+| D-001 | 2026-11-28 | Synthetic data is the default source |
+| D-002 | 2026-11-28 | Java 21 for now; move to Java 25 when installed |
+| D-003 | 2026-11-28 | Spring Boot 4.2.0, MVC + virtual threads, one modular monolith |
+| D-004 | 2026-11-28 | Backend listens on port 8081 |
+| D-005 | 2026-11-28 | adsb.fi times are anchored to local receive time |
+| D-006 | 2026-11-28 | adsb.fi response format differs from the HLD notes |
+| D-007 | 2026-11-28 | WebSocket: one sender thread per client, newest-state coalescing, shared encoding |
+| D-008 | 2026-11-28 | Validation thresholds and the self-healing jump check |
+| D-009 | 2026-11-28 | MapLibre 6 worker and stylesheet fixes |
+| D-010 | 2026-11-28 | Synthetic identities cannot be mistaken for real aircraft |
+| D-011 | 2026-11-28 | Browser tests use the installed Microsoft Edge |
+| M-001 | 2026-11-28 | Coverage observations around Mumbai (adsb.fi) |
+| M-002 | 2026-11-28 | Map benchmark: functional only, not yet measured |
+| D-012 | 2026-11-29 | PostgreSQL in Docker on port 5442 |
+| D-013 | 2026-11-29 | The backend runs in UTC |
+| D-014 | 2026-11-29 | Persistence is optional (db profile); JdbcClient instead of JPA for now |
+| D-015 | 2026-11-29 | One ChangeDispatcher feeds the live publisher and the history sampler |
+| D-016 | 2026-11-29 | Scaling: protocol v2, level of detail by zoom, grid index |
+| D-017 | 2026-11-29 | Map setup on 'style.load', not 'load' |
+| D-018 | 2026-11-29 | Airline, flight number and route from VRS standing data (CC0) |
+| M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
+| M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
+| M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
+
+---
+
+### D-001 Synthetic data is the default source
+`aerotrack.source: synthetic` is the default. adsb.fi is selectable (`--aerotrack.source=adsbfi`) for private
+use only; its terms are personal and non-commercial. The UI shows a "SIMULATED TRAFFIC" label and a source
+badge on every screen, and the adsb.fi credit and link when it is active.
+**Revisit:** when a source with written permission for public display exists (HLD Phase 6).
+
+### D-002 Java 21 for now
+The machine has Oracle JDK 21.0.6; the HLD recommends Java 25 LTS (Temurin) and lists 21 as a working
+alternative. The code uses nothing beyond Java 21 (records, pattern matching for switch, virtual threads).
+**Action:** install Temurin 25, then set `<java.version>25</java.version>` in `backend/pom.xml` and run the tests.
+
+### D-003 Spring Boot 4.2.0
+Confirmed on Maven Central on 28 Nov 2026 and generated with Spring Initializr. Boot 4 is modular, and two
+things differ from older tutorials:
+- Starters are split (`spring-boot-starter-webmvc`, `-websocket`, per-module `-test` starters).
+- `RestClient.Builder` is no longer auto-configured with only the webmvc starter. The adsb.fi adapter builds
+  its own `RestClient`, with explicit connect and read timeouts.
+- Jackson 3 (`tools.jackson.*`) is the JSON library; annotations stay in `com.fasterxml.jackson.annotation`.
+
+### D-004 Port 8081
+Port 8080 is used by a local Jenkins on the development PC. The backend uses 8081, and the Vite proxy points
+there (override with `AEROTRACK_BACKEND`).
+
+### D-005 adsb.fi times anchored to local receive time
+**HLD rule:** position time = provider time ("now") minus `seen_pos`.
+**Found:** the provider clock was consistently 4 to 6 s ahead of this PC's clock (11 polls over two runs). With
+the HLD rule, positions appeared to come from the future and ages were understated.
+**Decision:** position time = local receive time minus `seen_pos` (and fields time = receive time minus
+`seen`). Ages are then consistent with the clock that freshness is measured against. Request latency (under
+1 s) is ignored, which makes positions look very slightly fresher than they are. The skew is logged once
+per run and printed by `scripts/mumbai-check.ps1`.
+**Revisit:** when the PC clock is known to be correct (Windows time sync), compare again; on a server with NTP,
+consider switching back to provider time.
+
+### D-006 adsb.fi response format
+The v2 area endpoint `/api/v2/lat/{lat}/lon/{lon}/dist/{nm}` returned:
+- `now` in **seconds** with a fraction (e.g. `1795875998.001`). The HLD notes said milliseconds.
+- the aircraft list under `aircraft` (readsb tools commonly use `ac`).
+The mapper accepts both units (values above 1e11 are treated as milliseconds) and both keys. Covered by tests.
+
+### D-007 WebSocket delivery design
+- Raw Spring WebSocket handler at `/ws/aircraft`, versioned JSON (protocol v1, `docs/websocket-protocol.md`).
+- **Per-client view** (`ClientView`) holds the subscription, the set of aircraft the client has, and pending
+  changes coalesced to the newest state per aircraft. A slow client therefore receives the latest picture;
+  pending data is bounded by the number of aircraft, never by elapsed time.
+- **One virtual thread per client** does all sending, so a slow or stuck client cannot delay others. Tomcat's
+  blocking-send timeout (`aerotrack.realtime.send-timeout`, 10 s) closes a stuck connection; the browser
+  reconnects and gets a fresh snapshot.
+- **Shared encoding:** each aircraft version is serialized to JSON once and reused for every client.
+- Stream messages omit the `freshness` field; browsers compute LIVE or STALE from `positionTime` and the server
+  clock offset, so a cached encoding never carries an outdated label.
+- Limits: maximum sessions, maximum bbox span (60 degrees), maximum snapshot size, inbound message size,
+  SUBSCRIBE rate (30 per 10 s), allowed origins. After 20 invalid messages the connection is closed.
+
+### D-008 Validation thresholds
+Proposed starting points, to be tuned against real data:
+- Latitude -90 to 90, longitude -180 to 180; a position more than 30 s in the future is dropped.
+- Altitude outside -1,500 to 80,000 ft becomes empty; negative speed and track outside 0 to 360 become empty.
+- **Jump check:** an implied speed above 1,200 kt (over more than 2 nm) between fixes rejects the new
+  position. It only compares against a previous fix less than 30 s old, so a bad first fix cannot block an
+  aircraft for longer than 30 s.
+- A bad position is stripped but the report's other fields still merge; only a bad ICAO24 rejects a report.
+
+### D-009 MapLibre 6 and Tailwind 4 fixes
+- MapLibre 6 ships its web worker as a separate self-contained module and locates it relative to its own URL,
+  which fails under Vite's dependency pre-bundling ("Worker failed to load"). Fix: import
+  `maplibre-gl/dist/maplibre-gl-worker.mjs?url` and call `setWorkerUrl()`.
+- `maplibre-gl.css` sets `.maplibregl-map { position: relative }`. Unlayered CSS beats Tailwind 4's layered
+  utilities, so an `absolute inset-0` class on the map container was ignored and the map had zero height.
+  Fix: size the container with an inline style inside an absolutely positioned wrapper.
+- Aircraft icons are signed-distance-field images generated in the browser, tinted by altitude and outlined
+  for selection on the GPU (no image files, one layer for all aircraft).
+
+### D-010 Synthetic identities
+Synthetic aircraft use ICAO24 addresses F10000 upward (an unallocated block), callsigns `SIM…` and
+registrations `SIM-…`, with `synthetic: true` on every record. The benchmark mode uses `E…` addresses and
+`BENCH…` callsigns.
+
+### D-011 Browser tests use the installed Edge
+Playwright runs with `channel: 'msedge'`, so no browser download is needed. Headless rendering uses SwiftShader
+(software WebGL), which is fine for correctness checks but **not** for frame-rate measurements.
+
+### M-001 Coverage observations around Mumbai (adsb.fi, 100 nm radius)
+| Time (IST) | Polls | Aircraft per poll | Positions 15 s old or newer | Notes |
+| --- | --- | --- | --- | --- |
+| 17:33 (HLD) | 1 | 3 | 2 | From the HLD |
+| 20:11 | 3 | 3 | n/a | Backend run; IndiGo arrivals and departures |
+| 20:28 | 3 | 1 | 1 | Script test run |
+| 20:29 | 2 | 1 | 0 | Oldest position 58 s |
+
+Mumbai normally has far more traffic than this within 100 nm, so adsb.fi coverage there appears thin. This
+supports the HLD's risk "weak coverage over India". **Next:** run `scripts/mumbai-check.ps1` in the morning,
+evening and late night for 5 minutes each, and add the results here before choosing a source.
+
+### M-002 Map benchmark (HLD 4.5, Phase 1)
+`?bench=5000` renders 5,000 aircraft updating once per second; headless Edge confirmed all 5,000 drawn with no
+errors. Its 6 fps comes from software rendering and is **not** a measurement. **Next:** open
+`http://localhost:5173/?bench=5000` on the target laptop and a mid-range phone, pan and zoom for a minute, and
+record the fps and worst-frame figures here. The pass mark is 30 fps or better with no growing backlog.
+
+### M-003 Free sources compared (evening, 28 Nov 2026, `scripts/coverage-compare.mjs`)
+"Share" = average fraction of all aircraft with a fresh position (<= 15 s) from any source that this source had.
+
+| Run | Any source (fresh/poll) | adsb.fi | adsb.lol | OpenSky |
+| --- | --- | --- | --- | --- |
+| Mumbai 100 nm, 15 polls, 20:50 IST | 3.3 | 2.1 (65%) | 3.3 (99%) | 0.6 (15%) |
+| Mumbai 250 nm, 15 polls, 20:57 IST | 12.9 | 2.3 (17%) | 7.8 (60%) | 9.1 (70%) |
+| 6 airports, 100 nm, 2 rounds, 20:55 IST | Delhi 31, Bengaluru 23.5, Kolkata 21.5, Chennai 17.5, Hyderabad 16.5, Mumbai 3.5 | 90% | 81% | 58% |
+
+- **No single source wins.** adsb.fi was best India-wide; adsb.lol was best close to Mumbai; OpenSky was best in
+  the wider Mumbai circle, saw nothing around Hyderabad, and returns many positions older than 60 s.
+  Each source saw aircraft the others missed (up to 5 per run), so merging sources gives the most coverage.
+- **Mumbai itself is a feeder gap:** 3 to 5 fresh aircraft within 100 nm, versus 31 around Delhi.
+- airplanes.live refused anonymous API use (HTTP 403, asks for an email describing the project).
+- **Quotas** (response headers): adsb.lol 500 requests/day, about 1 per 3 minutes; OpenSky anonymous 400
+  credits/day (registered accounts get more). adsb.fi allows 1 request/s. Only adsb.fi can be polled live
+  without asking for more access, and its terms are personal, non-commercial.
+- Single evening sample: repeat in the morning and late night before deciding.
+
+### D-012 PostgreSQL on port 5442
+Ports 5432 and 5433 are used by other PostgreSQL instances on the dev PC. `docker-compose.yml` publishes
+PostgreSQL 18.6 + PostGIS 3.6.4 (`postgis/postgis:18-3.6`) on 127.0.0.1:5442 only. The development password is a
+default in `docker-compose.yml` and `application-db.yml`; set `AEROTRACK_DB_PASSWORD` for anything else.
+PostGIS 3.7 images exist; 3.6 was chosen as the more mature line. Recheck before production (HLD 4.4).
+
+### D-013 The backend runs in UTC
+On Windows the JVM default time zone was "Asia/Calcutta", an old alias that the PostgreSQL 18 image rejects when
+the JDBC driver sends it at connect time ("invalid value for parameter TimeZone"). `AeroTrackApplication.main`
+sets UTC, and Surefire runs tests with `-Duser.timezone=UTC`. All times in the app are UTC instants; the browser
+shows local time.
+
+### D-014 Persistence is optional; JdbcClient for now
+- Without `--spring.profiles.active=db` the app runs fully in memory, as in Phases 1 and 2, and the history and
+  airport endpoints answer 503 "Feature not enabled". The DataSource, JDBC and Flyway auto-configurations are
+  excluded in `application.yml` and re-enabled by `application-db.yml`.
+- The HLD suggests Spring Data JPA for ordinary records. With only airports so far (read-mostly, spatial
+  queries), plain SQL through JdbcClient is simpler. Revisit when accounts, filters and alerts arrive (Phase 5).
+- **Storage allowlist:** `aerotrack.history.store-sources` (default: synthetic only). adsb.fi data is never
+  written, because its terms do not permit it.
+- History is sampled (one point per 10 s, or sooner on a 15° turn, a 1,000 ft altitude change, or a
+  ground/air change), written in batches by its own thread, and partitioned by UTC day with 7-day retention
+  (whole partitions dropped). A full queue or failed write drops rows and records the lost time range in
+  `history_gap`; the live map is never delayed.
+- Airports: OurAirports `airports.csv` (public domain, credit requested), imported once when the table is empty,
+  in the background. India only by default: 320 airports (43 large, 98 medium, 178 small, 1 seaplane base).
+
+### D-015 One ChangeDispatcher
+`StateStore.drainChanges()` has a single consumer, `ChangeDispatcher`, which hands each batch to every
+`ChangeListener` (`LivePublisher`, `HistorySampler`). When instances are split, a broker publisher (Valkey
+Pub/Sub) becomes another listener.
+
+### D-016 Scaling: protocol v2, level of detail, grid index
+Measured before and after in `docs/performance.md`:
+- **Protocol v2:** aircraft as arrays with a field list in HELLO, epoch-ms times, 5-decimal coordinates, source
+  as an index; registration and type via REST. About 380 → 89 bytes per aircraft; Tomcat's permessage-deflate
+  takes it to about 27 bytes on the wire.
+- **Level of detail:** SUBSCRIBE carries the zoom. Below zoom 5, UPDATEs at most every 10 s; below 7, every 3 s.
+  Changes keep coalescing meanwhile, so the client still gets the newest state.
+- **Grid index (1° cells):** in the state store (snapshots, nearby) and per batch (`TickIndex`), so the fan-out
+  checks only the cells a client sees.
+Result at 1,000 clients and 5,000 aircraft: 76 → 5.1 MB/s payload, backend CPU 0.30 → 0.12.
+
+### D-017 Map setup on 'style.load'
+MapLibre's `load` waits for every base-map tile. With a slow tile server the map stayed empty of aircraft
+while the data connection was up. Layers and the subscription now start on `style.load`, which also fires again
+after a WebGL context loss; setup is idempotent and refills the aircraft source from the store.
+
+### M-004 Load tests
+See `docs/performance.md`. In short, at 1,000 clients and 5,000 aircraft: payload 76 → 5.1 MB/s, 100% of
+updates within 2 s, ingest 28.8 ms p95. Reconnect storm (1,000 clients in 2 s): no errors, snapshot p95 at most
+139 ms. At 50,000 aircraft, ingest p95 rises to 208 ms: single-threaded processing is the next limit.
+
+### D-018 Airline, flight number and route
+- **Source:** Virtual Radar Server standing data (github.com/vradarserver/standing-data, **CC0**,
+  community-maintained, updated daily). adsb.lol's route lookup uses the same data, but its API returned empty
+  "201" responses on 29 Nov 2026, and OpenSky's routes endpoint returned 404, so the files are read directly.
+- Files are fetched per airline/airport file when an aircraft is selected (`GET /api/v1/aircraft/{icao24}/flight`)
+  and cached in memory for 24 h. No rate limits, and no third-party API in the live path.
+- Callsigns are normalised with the dataset's own rules. Routes match the **exact** normalised callsign only:
+  IGO552P is not assumed to be IGO552.
+- A **flight number** (e.g. 6E 5173) is shown only when the callsign number is all digits. Letters (AIC3ZM,
+  IGO365W) usually mean an ATC callsign that differs from the ticketed number, so no number is guessed.
+- A route is a callsign's usual route, not a schedule. Each answer checks that the aircraft's position fits a
+  leg (detour at most 1.2 × leg + 60 nm) and warns when it does not.
+- Simulated aircraft never get real airline or route data. Search accepts flight numbers ("6E 5173" finds IGO5173).
+- Schedules, delays and gates still need a licensed source (see docs/outreach/provider-emails.md).
+
+### M-005 Route coverage on live data
+29 Nov 2026, about 01:55 IST, adsb.fi, 250 nm around Delhi: 50 aircraft. Route found for 43 (86%), 5 had no
+recorded route (mostly letter-suffixed callsigns such as IGO365W), 2 had no airline callsign, and 1 found route
+did not fit the aircraft's position. Night-time traffic was mostly international overflights.

@@ -1,0 +1,12 @@
+{"now": 1795875998.001
+,"aircraft":[
+{"hex":"801723","type":"adsb_icao","flight":"IGO552P ","r":"VT-ITA","t":"A20N","alt_baro":500,"gs":157.2,"track":267.45,"baro_rate":-704,"squawk":"2425","lat":19.088373,"lon":72.851690,"seen_pos":0.6,"messages":120,"seen":0.5,"rssi":-20.1},
+{"hex":"8003B1","type":"adsb_icao","flight":"AXB2840 ","r":"VT-AXM","t":"B738","alt_baro":10450,"gs":299.9,"track":122.47,"geom_rate":2656,"lat":18.490223,"lon":73.799061,"seen_pos":16.9,"seen":1.9},
+{"hex":"800abc","type":"adsb_icao","flight":"AIC101  ","t":"B77W","alt_baro":"ground","gs":12.0,"track":90.0,"lat":19.0912,"lon":72.8655,"seen_pos":2.0,"seen":1.0},
+{"hex":"~2a0001","type":"tisb_other","alt_baro":3000,"lat":19.2,"lon":72.9,"seen_pos":4.0,"seen":4.0},
+{"hex":"800def","type":"adsb_icao","flight":"        ","alt_baro":36000,"seen":3.0},
+{"type":"adsb_icao","lat":19.0,"lon":72.0,"seen_pos":1.0}
+]
+,"resultCount": 6
+,"ptime": 0.006
+}

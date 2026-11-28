@@ -1,0 +1,219 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import AircraftMap from './map/AircraftMap.jsx'
+import StatusBar from './components/StatusBar.jsx'
+import SearchBox from './components/SearchBox.jsx'
+import AircraftPanel from './components/AircraftPanel.jsx'
+import AirportPanel from './components/AirportPanel.jsx'
+import Banner from './components/Banner.jsx'
+import FpsMeter from './components/FpsMeter.jsx'
+import { createAircraftStore } from './live/aircraftStore.js'
+import { createRestPollingFeed } from './live/restPollingFeed.js'
+import { createBenchFeed } from './live/benchFeed.js'
+import { createLiveSocketFeed } from './live/liveSocketFeed.js'
+import { toBbox } from './live/viewport.js'
+import { getJson } from './lib/api.js'
+
+const params = new URLSearchParams(window.location.search)
+const BENCH = Number(params.get('bench')) || 0
+
+// ?bench=5000: browser-only map test. ?transport=rest: Phase 1 polling fallback. Default: WebSocket.
+function createFeed(store, onStatus) {
+  if (BENCH > 0) return createBenchFeed({ store, onStatus, count: Math.min(BENCH, 100_000) })
+  if (params.get('transport') === 'rest') return createRestPollingFeed({ store, onStatus })
+  return createLiveSocketFeed({ store, onStatus })
+}
+
+/**
+ * Details and track for the selected aircraft: stored history (database) if available, otherwise the
+ * backend's in-memory session trail.
+ */
+function useSelectedAircraft(icao24) {
+  const [info, setInfo] = useState(null)
+  useEffect(() => {
+    setInfo(null)
+    if (!icao24 || BENCH > 0) return
+    const controller = new AbortController()
+    const id = encodeURIComponent(icao24)
+    Promise.all([
+      getJson(`/api/v1/aircraft/${id}`, { signal: controller.signal }),
+      getJson(`/api/v1/aircraft/${id}/history`, { signal: controller.signal }),
+    ]).then(([details, history]) => {
+      const trail = details.ok ? details.data.trail.map((p) => [p.lon, p.lat]) : []
+      const stored = history.ok ? history.data.points.map((p) => [p.lon, p.lat]) : []
+      setInfo({
+        details: details.ok ? details.data.aircraft : null,
+        history: history.ok
+          ? { status: stored.length ? 'stored' : 'none', count: history.data.count, from: history.data.points[0]?.time, gaps: history.data.gaps.length, sources: history.data.storedSources }
+          : { status: history.disabled ? 'disabled' : 'error' },
+        trail: stored.length >= 2 ? stored : trail,
+      })
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [icao24])
+  return info
+}
+
+/** Airline, probable flight number and usual route; looked up again if the callsign changes. */
+function useFlightInfo(icao24, callsign) {
+  const [flight, setFlight] = useState(null)
+  useEffect(() => {
+    setFlight(null)
+    if (!icao24 || BENCH > 0) return
+    const controller = new AbortController()
+    getJson(`/api/v1/aircraft/${encodeURIComponent(icao24)}/flight`, { signal: controller.signal })
+      .then((res) => setFlight(res.ok ? res.data.flight : { routeStatus: 'UNAVAILABLE', note: 'Flight information unavailable right now.' }))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [icao24, callsign])
+  return flight
+}
+
+export default function App() {
+  const store = useMemo(() => createAircraftStore(), [])
+  const [status, setStatus] = useState({ transport: '', connection: 'connecting' })
+  const [selectedId, setSelectedId] = useState(null)
+  const [selectedAirport, setSelectedAirport] = useState(null)
+  const [, setTick] = useState(0)
+  const feedRef = useRef(null)
+  const mapRef = useRef(null)
+  const maxSpanRef = useRef(60)
+  const selectedInfo = useSelectedAircraft(selectedId)
+
+  const onStatus = useCallback((patch) => {
+    if (patch.limits?.maxBboxSpanDeg) maxSpanRef.current = patch.limits.maxBboxSpanDeg
+    setStatus((s) => ({ ...s, ...patch }))
+  }, [])
+
+  useEffect(() => {
+    const feed = createFeed(store, onStatus)
+    feedRef.current = feed
+    feed.start()
+    return () => feed.stop()
+  }, [store, onStatus])
+
+  // Re-render panels once per second (ages change), and immediately when the selected aircraft changes.
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000)
+    const off = store.onChange((ids) => {
+      if (selectedId && ids.has(selectedId)) setTick((n) => n + 1)
+    })
+    return () => {
+      clearInterval(t)
+      off()
+    }
+  }, [store, selectedId])
+
+  const onViewportChange = useCallback((bounds, center, zoom) => {
+    feedRef.current?.setViewport(toBbox(bounds, center, maxSpanRef.current), zoom)
+  }, [])
+
+  const selectAircraft = useCallback((id) => {
+    setSelectedId(id)
+    if (id) setSelectedAirport(null)
+  }, [])
+  const selectAirport = useCallback((code) => {
+    setSelectedAirport(code)
+    if (code) setSelectedId(null)
+  }, [])
+
+  const onPickAircraft = useCallback((a) => {
+    selectAircraft(a.icao24)
+    mapRef.current?.flyTo({ center: [a.lon, a.lat], zoom: Math.max(mapRef.current.getZoom(), 9) })
+  }, [selectAircraft])
+  const onPickAirport = useCallback((a) => {
+    selectAirport(a.iataCode ?? a.icaoCode ?? a.ident)
+    mapRef.current?.flyTo({ center: [a.lon, a.lat], zoom: Math.max(mapRef.current.getZoom(), 9.5) })
+  }, [selectAirport])
+
+  let newestAgeMs = null
+  for (const a of store.values()) {
+    const age = store.ageMs(a)
+    if (newestAgeMs == null || age < newestAgeMs) newestAgeMs = age
+  }
+  const summary = { count: store.size(), stale: store.staleCount(), newestAgeMs }
+  const selected = selectedId ? store.get(selectedId) : null
+  const synthetic = status.source?.synthetic
+  const flight = useFlightInfo(selectedId, selected?.callsign)
+
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <AircraftMap
+        store={store}
+        selectedId={selectedId}
+        selectedAirport={selectedAirport}
+        baseTrail={selectedInfo?.trail}
+        onSelect={(id) => {
+          selectAircraft(id)
+          if (!id) setSelectedAirport(null)
+        }}
+        onSelectAirport={selectAirport}
+        onViewportChange={onViewportChange}
+        onMapReady={(m) => {
+          mapRef.current = m
+          // Dev-only hook for end-to-end tests; stripped from production builds.
+          if (import.meta.env.DEV) window.__aerotrack = { map: m, store }
+        }}
+      />
+
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start gap-3">
+        <div className="pointer-events-auto rounded-lg bg-gray-900 px-3 py-2 text-white shadow-lg">
+          <h1 className="text-sm leading-tight font-semibold tracking-wide">AeroTrack India</h1>
+          <p className="text-[11px] text-gray-400">Private prototype</p>
+        </div>
+        <SearchBox onPickAircraft={onPickAircraft} onPickAirport={onPickAirport} disabled={BENCH > 0} />
+        <StatusBar status={status} summary={summary} />
+        {BENCH > 0 && <FpsMeter />}
+      </div>
+
+      {synthetic && (
+        <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-violet-700/90 px-4 py-1 text-xs font-semibold tracking-wide text-white shadow-lg">
+          SIMULATED TRAFFIC · not real aircraft
+        </div>
+      )}
+
+      <div className="pointer-events-none absolute right-3 bottom-28 left-3 flex justify-center">
+        <Banner status={status} />
+      </div>
+
+      {selectedId && (
+        <div className="pointer-events-none absolute top-20 right-3">
+          <AircraftPanel
+            icao24={selectedId}
+            aircraft={selected}
+            details={selectedInfo?.details}
+            history={selectedInfo?.history}
+            flight={flight}
+            ageMs={selected ? store.ageMs(selected) : null}
+            stale={selected ? store.isStale(selectedId) : false}
+            onClose={() => setSelectedId(null)}
+          />
+        </div>
+      )}
+
+      {selectedAirport && (
+        <div className="pointer-events-none absolute top-20 right-3">
+          <AirportPanel
+            code={selectedAirport}
+            onClose={() => setSelectedAirport(null)}
+            onSelectAircraft={(a) => onPickAircraft(a)}
+          />
+        </div>
+      )}
+
+      <div className="pointer-events-auto absolute bottom-9 left-3 rounded bg-white/90 px-2 py-1 text-[11px] text-gray-600 shadow">
+        {status.source?.attributionUrl ? (
+          <>
+            Aircraft data:{' '}
+            <a href={status.source.attributionUrl} target="_blank" rel="noreferrer" className="text-sky-700 underline">
+              {status.source.attribution?.replace(/^Data:\s*/, '') ?? status.source.id}
+            </a>
+            {status.source.usageNote && <span className="text-gray-400"> · {status.source.usageNote}</span>}
+          </>
+        ) : (
+          (status.source?.attribution ?? 'Aircraft data: waiting for source')
+        )}
+        <span className="text-gray-400"> · Airports: OurAirports</span>
+      </div>
+    </div>
+  )
+}

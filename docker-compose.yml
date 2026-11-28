@@ -1,0 +1,27 @@
+# Local PostgreSQL 18 + PostGIS 3.6 for AeroTrack (Phase 3).
+#   docker compose up -d        start
+#   docker compose down         stop (data is kept in the named volume)
+#   docker compose down -v      stop and delete the data
+# Host port 5442: 5432 and 5433 are used by other PostgreSQL instances on the dev PC (decision D-012).
+# The password below is for local development only; set AEROTRACK_DB_PASSWORD for anything else.
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    container_name: aerotrack-db
+    environment:
+      POSTGRES_DB: aerotrack
+      POSTGRES_USER: aerotrack
+      POSTGRES_PASSWORD: ${AEROTRACK_DB_PASSWORD:-aerotrack-dev}
+    ports:
+      - "127.0.0.1:5442:5432"
+    volumes:
+      - aerotrack-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerotrack -d aerotrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  aerotrack-db:
