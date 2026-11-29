@@ -74,6 +74,7 @@ export default function App() {
   const [status, setStatus] = useState({ transport: '', connection: 'connecting' })
   const [selectedId, setSelectedId] = useState(null)
   const [selectedAirport, setSelectedAirport] = useState(null)
+  const [officialBoundary, setOfficialBoundary] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(() => window.location.hash === '#about')
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
@@ -149,6 +150,7 @@ export default function App() {
           if (!id) setSelectedAirport(null)
         }}
         onSelectAirport={selectAirport}
+        onBoundary={setOfficialBoundary}
         onViewportChange={onViewportChange}
         onMapReady={(m) => {
           mapRef.current = m
@@ -195,6 +197,7 @@ export default function App() {
       {aboutOpen && (
         <AboutDialog
           live={status.source ? !status.source.synthetic : false}
+          officialBoundary={officialBoundary}
           onClose={() => {
             setAboutOpen(false)
             if (window.location.hash === '#about') history.replaceState(null, '', window.location.pathname + window.location.search)

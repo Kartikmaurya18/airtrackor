@@ -19,7 +19,7 @@ const A = ({ href, children }) => (
  * About, credits, notices and the privacy notice (draft). Opened from the credits line or with #about.
  * Keep the privacy text in line with what the app actually does (docs/deployment.md, "Security in place").
  */
-export default function AboutDialog({ onClose, live }) {
+export default function AboutDialog({ onClose, live, officialBoundary }) {
   const closeRef = useRef(null)
   useEffect(() => {
     closeRef.current?.focus()
@@ -71,10 +71,19 @@ export default function AboutDialog({ onClose, live }) {
         </Section>
 
         <Section title="Map boundaries">
-          <p>
-            This map does not show international, disputed or state boundaries. It is not an authoritative depiction
-            of the boundaries of India or any other country.
-          </p>
+          {officialBoundary ? (
+            <p>
+              India&apos;s boundary is drawn from Survey of India&apos;s International Boundary Vector data (Outline of
+              India), generalized at 1:16,000,000 and shown up to regional zoom levels. Source: Survey of India,
+              Government of India. The base map&apos;s own boundary lines, and other countries&apos; boundaries, are
+              not shown.
+            </p>
+          ) : (
+            <p>
+              This map does not show international, disputed or state boundaries. It is not an authoritative depiction
+              of the boundaries of India or any other country.
+            </p>
+          )}
         </Section>
 
         <Section title="Data and credits">
@@ -83,6 +92,7 @@ export default function AboutDialog({ onClose, live }) {
               Map: <A href="https://openfreemap.org">OpenFreeMap</A>, <A href="https://openmaptiles.org">© OpenMapTiles</A>,
               data <A href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</A>
             </li>
+            {officialBoundary && <li>Boundary of India: Source: Survey of India, Government of India</li>}
             <li>
               Airports and runways: <A href="https://ourairports.com/data/">OurAirports</A> (public domain)
             </li>

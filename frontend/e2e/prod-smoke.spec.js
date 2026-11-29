@@ -28,7 +28,8 @@ test('deployed site: live map, simulated label, search, airport status', async (
   await page.getByRole('button', { name: 'About & privacy' }).click()
   const about = page.getByRole('dialog', { name: 'About AeroTrack India' })
   await expect(about.getByText('The aircraft on this site are simulated.')).toBeVisible()
-  await expect(about.getByText(/does not show international, disputed or state boundaries/)).toBeVisible()
+  // Either the Survey of India boundary is deployed, or no boundaries are shown at all.
+  await expect(about.getByText(/Source: Survey of India, Government of India\. The base map|does not show international, disputed or state boundaries/)).toBeVisible()
   await expect(about.getByText(/OpenStreetMap contributors/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(about).toBeHidden()

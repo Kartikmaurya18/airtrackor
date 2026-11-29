@@ -17,6 +17,7 @@ figures, and asking for tiered pricing is normal.
 | 3 | ADS-B Exchange (JETNET) | Commercial quote | [Contact page](https://www.adsbexchange.com/contact/) or [Enterprise API](https://adsbexchange.com/products/enterprise-api) demo form | | | |
 | 4 | adsb.lol | Terms clarification | Official contact listed at [adsb.lol](https://www.adsb.lol) or its [GitHub](https://github.com/adsblol/api) | | | |
 | 5 | airplanes.live | Non-commercial access | contact@airplanes.live (given in their API's own error message) | | | |
+| 6 | Survey of India | Permission to show India's boundary | helpdesk.soi@gov.in (on surveyofindia.gov.in) | | | |
 | opt | AirNav Radar | Commercial quote (comparison) | "Contact sales" on [API services](https://www.airnavradar.com/api/services) | | | |
 
 Contact routes were checked on 29 Nov 2026; confirm them on each site before sending.
@@ -182,6 +183,38 @@ If the project ever becomes commercial, I'll contact you about proper licensing 
 
 Thank you,
 [Your name] · [Email]
+
+---
+
+## 6. Survey of India (permission to reproduce the boundary)
+
+Needed before the public site shows India's boundary from SoI data (docs/map-boundaries.md). SoI's copyright policy
+asks for written permission.
+
+**Subject:** Request for permission: India's international boundary on a flight-tracking website
+
+Dear Sir/Madam,
+
+I am developing AeroTrack India, a website that shows aircraft positions on a map of India. To depict India's
+boundary correctly, as the Guidelines for Geospatial Data (DST, 15 February 2021) require, I would like to use Survey
+of India's "International Boundary Vector data (Outline of India)" (generalized at 1:16m), downloaded from the
+Outline Maps of India page.
+
+I request written permission to reproduce this boundary on the website, as follows:
+1. The boundary is drawn as a line on an interactive web map. It is reprojected to WGS84 and simplified to about
+   250 m for display, which is well within its 1:16m generalization; it is not otherwise altered.
+2. It is shown at national and regional zoom levels only, and the map carries the credit
+   "Source: Survey of India, Government of India".
+3. The data file itself is not offered for download or redistribution.
+4. The site is currently non-commercial and shows simulated aircraft. If it later becomes commercial, please let
+   me know whether separate permission or a different product (for example larger-scale boundary data) is needed.
+
+I would also be grateful for guidance on whether state and Union Territory boundaries should be shown as well,
+and which Survey of India product is appropriate for that.
+
+Thank you,
+[Your name]
+[City, India] · [Email] · [Phone]
 
 ---
 

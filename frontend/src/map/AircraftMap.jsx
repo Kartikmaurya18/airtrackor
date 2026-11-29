@@ -21,7 +21,7 @@ const MUMBAI = [72.8656, 19.0896]
  * baseTrail: [[lon, lat], ...] for the selected aircraft (stored history or session trail), extended live here.
  */
 export default function AircraftMap({
-  store, selectedId, selectedAirport, baseTrail, onSelect, onSelectAirport, onViewportChange, onMapReady,
+  store, selectedId, selectedAirport, baseTrail, onSelect, onSelectAirport, onViewportChange, onMapReady, onBoundary,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -29,7 +29,7 @@ export default function AircraftMap({
   const airportRef = useRef(selectedAirport)
   const trailRef = useRef([])
   const callbacks = useRef({})
-  callbacks.current = { onSelect, onSelectAirport, onViewportChange, onMapReady }
+  callbacks.current = { onSelect, onSelectAirport, onViewportChange, onMapReady, onBoundary }
 
   // Create the map once.
   useEffect(() => {
@@ -89,7 +89,6 @@ export default function AircraftMap({
     // and layers are rebuilt, so setup is idempotent and refills the aircraft source from the store.
     let started = false
     map.on('style.load', () => {
-      applyBoundaryView(map) // no boundary lines until an official source is in place (boundaries.js)
       addAircraftIcons(map)
       if (!map.getSource(AIRCRAFT_SOURCE)) {
         addAircraftLayers(map)
@@ -98,6 +97,8 @@ export default function AircraftMap({
         store.markAllDirty()
         setTrail(map, trailRef.current)
       }
+      // India view: base-map borders hidden; Survey of India boundary drawn if present (boundaries.js).
+      applyBoundaryView(map, 'airport-points').then((official) => callbacks.current.onBoundary?.(official))
       scheduleFlush()
       airports.load()
       if (started) return

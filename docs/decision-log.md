@@ -29,6 +29,7 @@ where the build follows it, deviates from it, or found something it did not know
 | D-019 | 2026-11-29 | Airport status estimated from live positions, runways and METAR |
 | D-020 | 2026-11-29 | No boundary lines on the map until an official source is chosen |
 | D-021 | 2026-11-29 | Automatic deploy after CI, with smoke test and automatic rollback |
+| D-022 | 2026-11-29 | India's boundary from Survey of India data, switched on only with SoI permission |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -263,3 +264,13 @@ with a suitable licence, or an Indian map provider).
 runs `deploy/update.sh <commit>` for the exact tested commit, runs `e2e/prod-smoke.spec.js` against the live URL
 (logging in when the site is password-protected) and, on any failure, rolls back to the previously running
 commit. It is inert until the repository secrets are set.
+
+### D-022 India's boundary from Survey of India data
+Government of India: political maps of India must follow Survey of India maps or SoI digital boundary data (DST
+Geospatial Guidelines, 15 Feb 2021). `deploy/fetch-soi-boundary.sh` downloads SoI's "Outline of India" vector data
+(1:16m, dated 13 Feb 2026), reprojects and simplifies it (about 250 m) with GDAL in Docker; the map draws it up to
+zoom 8 with the credit "Boundary: Source: Survey of India, Government of India", keeps the base map's own boundary
+lines hidden, and hides region labels using Pakistan's administrative names inside India's boundary. SoI's copyright
+policy requires written permission to reproduce its material, so the file is never committed (public repository)
+and is deployed only with `SOI_BOUNDARY=on` (default off). Permission request: outreach email 6. Review note:
+`docs/map-boundaries.md`.

@@ -131,7 +131,7 @@ results are in [performance.md](performance.md).
 | React 19, JavaScript, Vite, Tailwind 4 | ✅ |
 | Node.js 26 LTS | ❌ Node 25 installed |
 | MapLibre 6 symbol layer, OpenFreeMap tiles | ✅ |
-| Indian boundary check on the map | 🟡 checked: OpenStreetMap cannot draw India's official boundary, so no boundary lines are shown (D-020); 👤 legal review of docs/map-boundaries.md |
+| Indian boundary check on the map | 🟡 India's boundary from Survey of India data, as Government of India guidelines require (D-022); 👤 SoI written permission and legal review before switching it on publicly |
 | Native WebSocket, versioned JSON | ✅ protocol v2 |
 | Zustand, TanStack Query | ⏸ not needed yet |
 | PostgreSQL 18 + PostGIS, Flyway, time partitions | ✅ |
@@ -180,7 +180,7 @@ results are in [performance.md](performance.md).
 | REST rate limits | ✅ per address (prod profile); WebSocket connections limited per address too |
 | Established sign-in, data protection advice | ❌ 👤 |
 | Policy for military and sensitive aircraft | ❌ 👤 legal advice |
-| Indian boundary depiction; credits visible | 🟡 credits ✅ (About page); boundaries hidden, 👤 legal review pending |
+| Indian boundary depiction; credits visible | 🟡 credits ✅; SoI boundary ready (D-022), 👤 SoI permission and legal review pending |
 
 **Reliability:**
 

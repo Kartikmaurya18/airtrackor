@@ -34,3 +34,6 @@ playwright-report/
 
 # Production backups (docker-compose.prod.yml)
 backups/
+
+# Survey of India boundary: reproduction needs SoI written permission, never commit it (deploy/fetch-soi-boundary.sh)
+frontend/public/boundaries/

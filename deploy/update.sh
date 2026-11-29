@@ -18,6 +18,13 @@ after=$(git rev-parse --short HEAD)
 echo "Version: $before -> $after"
 
 export AEROTRACK_VERSION="$after"
+
+# India's official boundary (Survey of India) only when switched on in .env; removed otherwise.
+if grep -q '^SOI_BOUNDARY=on' .env 2>/dev/null; then
+  bash deploy/fetch-soi-boundary.sh
+else
+  rm -f frontend/public/boundaries/india-soi.geojson
+fi
 sudo docker compose -f docker-compose.prod.yml up -d --build
 
 echo "Waiting for the backend to be healthy..."

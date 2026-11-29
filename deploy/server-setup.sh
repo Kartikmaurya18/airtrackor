@@ -86,6 +86,7 @@ AEROTRACK_PUBLIC_ORIGINS=https://${SITE_ADDRESS}
 SITE_PASSWORD=on
 BASIC_AUTH_USER=aerotrack
 BASIC_AUTH_HASH='${hash}'
+SOI_BOUNDARY=off
 AEROTRACK_HISTORY_RETENTION=7d
 BACKUP_KEEP_DAYS=7
 EOF
@@ -94,6 +95,13 @@ EOF
 fi
 
 step "7/7 Build and start (the first build takes several minutes)"
+
+# India's official boundary (Survey of India) only when switched on in .env; removed otherwise.
+if grep -q '^SOI_BOUNDARY=on' .env 2>/dev/null; then
+  bash deploy/fetch-soi-boundary.sh
+else
+  rm -f frontend/public/boundaries/india-soi.geojson
+fi
 $DOCKER compose -f docker-compose.prod.yml up -d --build
 site=$(grep '^SITE_ADDRESS=' .env | cut -d= -f2)
 for _ in $(seq 1 60); do

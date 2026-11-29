@@ -138,8 +138,14 @@ and run `bash ~/airtrackor/deploy/update.sh`.
 
 ## Making the site public (Week 3)
 
-Set `SITE_PASSWORD=off` in `.env` and run the update script, **after** the map's Indian boundaries have been
-checked and the privacy and credits pages are in place.
+After Survey of India's written permission and the legal review (docs/map-boundaries.md), set in `.env`:
+
+```
+SOI_BOUNDARY=on       # draw India's official boundary from Survey of India data
+SITE_PASSWORD=off     # public
+```
+
+and run `bash ~/airtrackor/deploy/update.sh`.
 
 ## Things to know about Oracle's free tier
 
