@@ -99,6 +99,32 @@ without the password, and you get an email if the site goes down.
 
 More detail (settings, restore, troubleshooting): [deployment.md](deployment.md).
 
+## Automatic deploys (after the server works)
+
+Every push to `main` that passes CI can be deployed automatically: GitHub deploys that exact commit, runs the
+browser smoke test against the live site, and rolls back to the previous version if anything fails
+(`.github/workflows/deploy.yml`). Until the secrets below exist, the workflow just reports "Deploy skipped".
+
+1. On your PC, create a key pair used **only** for deploys:
+   ```powershell
+   ssh-keygen -t ed25519 -N '""' -f $HOME\.ssh\aerotrack-deploy
+   type $HOME\.ssh\aerotrack-deploy.pub
+   ```
+2. On the server, add that public key on a new line in `~/.ssh/authorized_keys`.
+3. On your PC: `ssh-keyscan <public-ip>` and copy the output.
+4. On GitHub: repository **Settings → Secrets and variables → Actions → New repository secret**:
+
+   | Secret | Value |
+   | --- | --- |
+   | `DEPLOY_HOST` | the server's public IP |
+   | `DEPLOY_USER` | `ubuntu` |
+   | `DEPLOY_SSH_KEY` | contents of `$HOME\.ssh\aerotrack-deploy` (the private key) |
+   | `DEPLOY_KNOWN_HOSTS` | output of step 3 |
+   | `SITE_URL` | `https://<ip-with-dashes>.sslip.io` |
+   | `SITE_PASSWORD` | the site password (while `SITE_PASSWORD=on`) |
+
+5. Test it: GitHub → **Actions → Deploy → Run workflow**.
+
 ## Use your own domain later
 
 Point the domain's DNS A record at the server's IP, then on the server edit `~/airtrackor/.env`:

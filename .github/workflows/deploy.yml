@@ -1,0 +1,85 @@
+name: Deploy
+
+# After CI passes on main, deploy that exact commit to the server, smoke-test the live site, and roll back to the
+# previous version if anything fails. Does nothing until the repository secrets below are set
+# (see docs/deploy-oracle.md, "Automatic deploys").
+#   DEPLOY_HOST          server IP or name
+#   DEPLOY_USER          ssh user (ubuntu on Oracle)
+#   DEPLOY_SSH_KEY       private key of a key pair used only for deploys
+#   DEPLOY_KNOWN_HOSTS   output of: ssh-keyscan <server-ip>
+#   SITE_URL             https://<ip-with-dashes>.sslip.io (or your domain)
+#   SITE_PASSWORD        site password, if SITE_PASSWORD=on on the server
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      CONFIGURED: ${{ secrets.DEPLOY_HOST != '' && secrets.DEPLOY_SSH_KEY != '' }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Not configured
+        if: env.CONFIGURED != 'true'
+        run: echo "::notice title=Deploy skipped::Server secrets are not set yet (docs/deploy-oracle.md, Automatic deploys)."
+
+      - uses: actions/checkout@v5
+        if: env.CONFIGURED == 'true'
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - name: SSH setup
+        if: env.CONFIGURED == 'true'
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          echo "SSH=ssh -i $HOME/.ssh/deploy -o BatchMode=yes ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" >> "$GITHUB_ENV"
+
+      - name: Remember the running version
+        if: env.CONFIGURED == 'true'
+        run: echo "PREVIOUS=$($SSH 'git -C ~/airtrackor rev-parse HEAD')" >> "$GITHUB_ENV"
+
+      - name: Deploy ${{ env.COMMIT }}
+        id: deploy
+        if: env.CONFIGURED == 'true'
+        run: $SSH "bash ~/airtrackor/deploy/update.sh $COMMIT"
+
+      - uses: actions/setup-node@v5
+        if: env.CONFIGURED == 'true'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Smoke test the live site
+        id: smoke
+        if: env.CONFIGURED == 'true'
+        working-directory: frontend
+        env:
+          AEROTRACK_URL: ${{ secrets.SITE_URL }}
+          AEROTRACK_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          PW_CHANNEL: chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/prod-smoke.spec.js --reporter=line
+
+      - name: Roll back to the previous version
+        if: failure() && env.CONFIGURED == 'true' && env.PREVIOUS != ''
+        run: |
+          echo "::error title=Deploy failed::Rolling back to $PREVIOUS"
+          $SSH "bash ~/airtrackor/deploy/update.sh $PREVIOUS"

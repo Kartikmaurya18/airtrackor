@@ -83,7 +83,8 @@ frontend/  React 19 + Vite + Tailwind 4 + MapLibre GL JS 6 (JavaScript)
   live/         plain-JS aircraft store, WebSocket / REST / benchmark feeds, protocol checks
   map/          MapLibre layers (one GeoJSON source, SDF icons), map component
   components/   status bar, search, details panel, banners
-docs/      HLD progress checklist, decision log, WebSocket protocol, roadmap status, performance, outreach
+docs/      HLD progress checklist, decision log, WebSocket protocol, roadmap status, performance, outreach,
+           deployment guides, map-boundary review note
 scripts/   mumbai-check.ps1: 5-minute adsb.fi coverage check around Mumbai
            coverage-compare.mjs: adsb.fi vs adsb.lol vs OpenSky, same area, same moment
            loadtest-ws.mjs: WebSocket load test (clients with mixed viewports)

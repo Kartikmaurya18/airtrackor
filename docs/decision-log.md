@@ -27,6 +27,8 @@ where the build follows it, deviates from it, or found something it did not know
 | D-017 | 2026-11-29 | Map setup on 'style.load', not 'load' |
 | D-018 | 2026-11-29 | Airline, flight number and route from VRS standing data (CC0) |
 | D-019 | 2026-11-29 | Airport status estimated from live positions, runways and METAR |
+| D-020 | 2026-11-29 | No boundary lines on the map until an official source is chosen |
+| D-021 | 2026-11-29 | Automatic deploy after CI, with smoke test and automatic rollback |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -247,3 +249,17 @@ did not fit the aircraft's position. Night-time traffic was mostly international
   addresses and callsigns, and the status carries a "traffic is simulated" note.
 - Checked on 29 Nov 2026 after 6 minutes of the scenario: Delays likely, 5 holding up to 6 min, runway 27,
   3 arrivals and 3 departures in 15 minutes; real METAR: wind 280/5 kt, 2,500 m in smoke.
+
+### D-020 No boundary lines on the map
+OpenFreeMap/OpenStreetMap draws de-facto lines in disputed areas and does not show India's official boundary.
+Drawing "lines claimed by India" from the same data left most of the northern boundary missing (Kashmir, Ladakh,
+Arunachal Pradesh), so it was not released. All boundary layers (international, disputed, state) are hidden;
+the About page says the map is not an authoritative depiction of boundaries. Screenshots and open questions for
+legal review: `docs/map-boundaries.md`. An official boundary needs an authoritative source (Survey of India data
+with a suitable licence, or an Indian map provider).
+
+### D-021 Automatic deploy
+`.github/workflows/deploy.yml` runs after CI succeeds on `main`: it SSHes to the server with a deploy-only key,
+runs `deploy/update.sh <commit>` for the exact tested commit, runs `e2e/prod-smoke.spec.js` against the live URL
+(logging in when the site is password-protected) and, on any failure, rolls back to the previously running
+commit. It is inert until the repository secrets are set.

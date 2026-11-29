@@ -131,7 +131,7 @@ results are in [performance.md](performance.md).
 | React 19, JavaScript, Vite, Tailwind 4 | ✅ |
 | Node.js 26 LTS | ❌ Node 25 installed |
 | MapLibre 6 symbol layer, OpenFreeMap tiles | ✅ |
-| Indian boundary check on the map | ❌ 👤 before any public release |
+| Indian boundary check on the map | 🟡 checked: OpenStreetMap cannot draw India's official boundary, so no boundary lines are shown (D-020); 👤 legal review of docs/map-boundaries.md |
 | Native WebSocket, versioned JSON | ✅ protocol v2 |
 | Zustand, TanStack Query | ⏸ not needed yet |
 | PostgreSQL 18 + PostGIS, Flyway, time partitions | ✅ |
@@ -180,7 +180,7 @@ results are in [performance.md](performance.md).
 | REST rate limits | ✅ per address (prod profile); WebSocket connections limited per address too |
 | Established sign-in, data protection advice | ❌ 👤 |
 | Policy for military and sensitive aircraft | ❌ 👤 legal advice |
-| Indian boundary depiction; credits visible | 🟡 credits ✅; boundary check ❌ |
+| Indian boundary depiction; credits visible | 🟡 credits ✅ (About page); boundaries hidden, 👤 legal review pending |
 
 **Reliability:**
 
@@ -216,7 +216,7 @@ uptime checks, alerts.
 | Public demo | ❌ |
 | Public beta | ❌ |
 | Production | ❌ |
-| Release path (build, tests, image, staging, approval, rollback) | 🟡 CI builds and tests images; manual update/rollback documented; automatic deploy in Week 3 |
+| Release path (build, tests, image, staging, approval, rollback) | 🟡 CI → automatic deploy → live smoke test → automatic rollback (D-021); no separate staging yet |
 
 ## 7. Infrastructure triggers
 
@@ -252,7 +252,7 @@ uptime checks, alerts.
 | Load test at expected peak with spare capacity | 🟡 lab only |
 | Alerts tested, owners and runbooks | ❌ |
 | Backup restored; rollback rehearsed | 🟡 restore tested locally; rollback not rehearsed |
-| Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅ tested; notices ❌ |
+| Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅ tested; About page with credits, notices and a privacy notice **draft** (👤 legal review) |
 | Monthly budget approved with spending alerts | ❌ 👤 |
 
 ## 9. Budget, risks and next five actions

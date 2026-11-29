@@ -5,6 +5,7 @@ import SearchBox from './components/SearchBox.jsx'
 import AircraftPanel from './components/AircraftPanel.jsx'
 import AirportPanel from './components/AirportPanel.jsx'
 import Banner from './components/Banner.jsx'
+import AboutDialog from './components/AboutDialog.jsx'
 import FpsMeter from './components/FpsMeter.jsx'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
@@ -73,6 +74,7 @@ export default function App() {
   const [status, setStatus] = useState({ transport: '', connection: 'connecting' })
   const [selectedId, setSelectedId] = useState(null)
   const [selectedAirport, setSelectedAirport] = useState(null)
+  const [aboutOpen, setAboutOpen] = useState(() => window.location.hash === '#about')
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
   const mapRef = useRef(null)
@@ -190,6 +192,16 @@ export default function App() {
         </div>
       )}
 
+      {aboutOpen && (
+        <AboutDialog
+          live={status.source ? !status.source.synthetic : false}
+          onClose={() => {
+            setAboutOpen(false)
+            if (window.location.hash === '#about') history.replaceState(null, '', window.location.pathname + window.location.search)
+          }}
+        />
+      )}
+
       {selectedAirport && (
         <div className="pointer-events-none absolute top-20 right-3">
           <AirportPanel
@@ -212,7 +224,10 @@ export default function App() {
         ) : (
           (status.source?.attribution ?? 'Aircraft data: waiting for source')
         )}
-        <span className="text-gray-400"> · Airports: OurAirports</span>
+        <span className="text-gray-400"> · Airports: OurAirports · </span>
+        <button type="button" onClick={() => setAboutOpen(true)} className="text-sky-700 underline">
+          About &amp; privacy
+        </button>
       </div>
     </div>
   )

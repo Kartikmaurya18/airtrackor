@@ -6,6 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { addAircraftIcons } from './aircraftIcon.js'
 import { addAircraftLayers, applyDiff, AIRCRAFT_LAYER, AIRCRAFT_SOURCE, TRAIL_SOURCE, EMPTY } from './layers.js'
 import { addAirportLayers, createAirportLoader, AIRPORT_LAYER, AIRPORT_SOURCE } from './airportLayer.js'
+import { applyBoundaryView } from './boundaries.js'
 
 setWorkerUrl(workerUrl)
 
@@ -88,6 +89,7 @@ export default function AircraftMap({
     // and layers are rebuilt, so setup is idempotent and refills the aircraft source from the store.
     let started = false
     map.on('style.load', () => {
+      applyBoundaryView(map) // no boundary lines until an official source is in place (boundaries.js)
       addAircraftIcons(map)
       if (!map.getSource(AIRCRAFT_SOURCE)) {
         addAircraftLayers(map)

@@ -24,5 +24,14 @@ test('deployed site: live map, simulated label, search, airport status', async (
   await expect(page.getByText('Runway in use')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/aircraft within 30 nm/)).toBeVisible()
 
+  // About & privacy: credits, simulated notice, boundary notice.
+  await page.getByRole('button', { name: 'About & privacy' }).click()
+  const about = page.getByRole('dialog', { name: 'About AeroTrack India' })
+  await expect(about.getByText('The aircraft on this site are simulated.')).toBeVisible()
+  await expect(about.getByText(/does not show international, disputed or state boundaries/)).toBeVisible()
+  await expect(about.getByText(/OpenStreetMap contributors/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(about).toBeHidden()
+
   expect(errors).toEqual([])
 })
