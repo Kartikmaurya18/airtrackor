@@ -63,8 +63,7 @@ jobs:
           set -o pipefail
           if ! docker compose -f docker-compose.prod.yml build --progress plain 2>&1 | tee build.log; then
             # Make the cause visible as a public annotation (job logs need a login).
-            msg=$(tail -40 build.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/
-/%0A/g')
+            msg=$(tail -40 build.log | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')
             echo "::error title=Image build failed::$msg"
             exit 1
           fi
@@ -95,8 +94,7 @@ jobs:
         shell: bash
         run: |
           docker compose -f docker-compose.prod.yml logs --tail 200 | tee stack.log
-          msg=$(tail -40 stack.log | sed 's/%/%25/g' | sed ':a;N;$!ba;s/
-/%0A/g')
+          msg=$(tail -40 stack.log | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')
           echo "::error title=Stack logs::$msg"
       - name: Stop
         if: always()
