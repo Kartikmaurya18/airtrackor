@@ -18,7 +18,8 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Open http://localhost:8088. Database, backend, web server (HTTPS with a domain) and daily backups, simulated
-traffic only. Server setup, settings, backups and rollback: [docs/deployment.md](docs/deployment.md).
+traffic only. Server setup, settings, backups and rollback: [docs/deployment.md](docs/deployment.md); free
+Oracle Cloud server, step by step: [docs/deploy-oracle.md](docs/deploy-oracle.md).
 
 ## Run it for development (Windows)
 

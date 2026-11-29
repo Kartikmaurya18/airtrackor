@@ -1,0 +1,6 @@
+# Password protection for a private deployment (SITE_PASSWORD=on). The health check stays open for uptime monitors.
+# BASIC_AUTH_HASH is a bcrypt hash:  docker run --rm caddy:2-alpine caddy hash-password --plaintext 'your-password'
+@protected not path /api/v1/health
+basic_auth @protected {
+	{$BASIC_AUTH_USER:aerotrack} {$BASIC_AUTH_HASH}
+}

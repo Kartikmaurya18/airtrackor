@@ -4,7 +4,7 @@ The whole app runs as four containers from one file, `docker-compose.prod.yml`:
 
 | Container | What it does |
 | --- | --- |
-| `db` | PostgreSQL 18 + PostGIS. Data in the `db-data` volume. Not reachable from outside |
+| `db` | PostgreSQL 18 + PostGIS, built from `deploy/db` for amd64 and arm64. Data in the `db-data` volume. Not reachable from outside |
 | `backend` | Spring Boot (profiles `db,prod`), non-root, health-checked. Not reachable from outside |
 | `web` | Caddy: serves the frontend, forwards `/api` and `/ws` to the backend, adds security headers, gets HTTPS certificates automatically |
 | `backup` | Daily `pg_dump` into `./backups`, keeping the last 7 days |
@@ -29,6 +29,9 @@ cd frontend; $env:AEROTRACK_URL="http://localhost:8088"; npx playwright test e2e
 
 ## Run it on a server (Week 2)
 
+**Oracle Cloud Always Free: follow [deploy-oracle.md](deploy-oracle.md)** (one setup script does the steps below).
+For any other Ubuntu server:
+
 1. A Linux server (2 vCPU / 2–4 GB RAM / 20 GB disk is plenty for the simulated demo) with Docker installed,
    SSH keys only, and a firewall allowing ports 22, 80 and 443.
 2. Point the domain's DNS A record at the server.
@@ -51,6 +54,8 @@ cd frontend; $env:AEROTRACK_URL="http://localhost:8088"; npx playwright test e2e
 | `SITE_ADDRESS` | `:80` | `:80` = plain HTTP; a domain name = automatic HTTPS |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Host ports |
 | `AEROTRACK_PUBLIC_ORIGINS` | (required) | Browser origin(s) allowed to open the live WebSocket |
+| `SITE_PASSWORD` | `off` | `on` asks for a login on every page except `/api/v1/health` |
+| `BASIC_AUTH_USER`, `BASIC_AUTH_HASH` | `aerotrack`, empty | Login for `SITE_PASSWORD=on`; the hash comes from `caddy hash-password` and must be in single quotes |
 | `AEROTRACK_HISTORY_RETENTION` | `7d` | Stored history kept (rolling; whole days dropped hourly) |
 | `BACKUP_KEEP_DAYS` | `7` | Daily backups kept |
 | `AEROTRACK_RATE_LIMIT_PER_MINUTE` | `300` | API requests per minute per client address (burst 100) |
@@ -96,7 +101,7 @@ in `.env` (ignored by Git).
 
 - Check how the map draws India's boundaries at every zoom level (HLD section 5).
 - Privacy notice, credits and "simulated data" page.
-- Consider password-protecting the site until then (Caddy `basic_auth`).
+- Keep `SITE_PASSWORD=on` until then (the Oracle setup script turns it on).
 
 ## Troubleshooting
 

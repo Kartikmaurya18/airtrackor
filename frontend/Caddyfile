@@ -4,6 +4,9 @@
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
+	# SITE_PASSWORD=on asks for a login (private deployment); off = public.
+	import /etc/caddy/auth-{$SITE_PASSWORD:off}.caddy
+
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options "nosniff"

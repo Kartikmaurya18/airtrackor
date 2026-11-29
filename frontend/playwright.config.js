@@ -13,6 +13,10 @@ export default defineConfig({
     baseURL: target ?? 'http://localhost:5173',
     channel: process.env.PW_CHANNEL === 'chromium' ? undefined : 'msedge',
     viewport: { width: 1400, height: 860 },
+    // A password-protected deployment (SITE_PASSWORD=on): AEROTRACK_USER / AEROTRACK_PASSWORD
+    httpCredentials: process.env.AEROTRACK_PASSWORD
+      ? { username: process.env.AEROTRACK_USER ?? 'aerotrack', password: process.env.AEROTRACK_PASSWORD }
+      : undefined,
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
   },
   webServer: target

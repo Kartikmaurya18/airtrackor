@@ -11,4 +11,5 @@ RUN npx vite build
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
+COPY caddy/auth-on.caddy caddy/auth-off.caddy /etc/caddy/
 COPY --from=build /src/dist /srv

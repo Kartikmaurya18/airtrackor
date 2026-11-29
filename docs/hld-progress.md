@@ -23,7 +23,7 @@ results are in [performance.md](performance.md).
 | Level | Status | What is missing |
 | --- | --- | --- |
 | Private prototype | ✅ | Runs locally on synthetic or adsb.fi (private) data |
-| Public demo (simulated traffic) | ❌ | Hosting, HTTPS, REST rate limits, boundary check |
+| Public demo (simulated traffic) | 🟡 | Ready to deploy on Oracle Cloud (scripts, HTTPS, password, rate limits); 👤 create the server; boundary check before going public |
 | Public beta (real data) | ❌ | 👤 Written permission from a data source |
 | Production | ❌ | Phase 6 checklist below |
 | Commercial / global | ❌ | 👤 Commercial licences, business case |
