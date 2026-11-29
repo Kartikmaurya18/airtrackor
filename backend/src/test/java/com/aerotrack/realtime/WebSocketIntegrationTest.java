@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "aerotrack.synthetic.aircraft-count=80",
         "aerotrack.synthetic.radius-nm=60",
         "aerotrack.realtime.heartbeat-interval=2s",
+        "aerotrack.realtime.max-sessions-per-ip=2",
 })
 class WebSocketIntegrationTest {
 
@@ -148,6 +149,22 @@ class WebSocketIntegrationTest {
         send("{\"type\":\"HACK\"}");
         assertThat(await("ERROR", 5)).containsEntry("code", "UNKNOWN_TYPE");
         assertThat(session.isOpen()).isTrue();
+    }
+
+    @Test
+    void connectionsPerAddressAreLimited() throws Exception {
+        WebSocketSession a = connect(ORIGIN);
+        WebSocketSession b = connect(ORIGIN);
+        await("HELLO", 5);
+        await("HELLO", 5);
+        session = connect(ORIGIN); // third from the same address: closed by the server
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (session.isOpen() && System.nanoTime() < deadline) {
+            Thread.sleep(50);
+        }
+        assertThat(session.isOpen()).isFalse();
+        a.close();
+        b.close();
     }
 
     @Test

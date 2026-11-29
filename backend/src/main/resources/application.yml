@@ -81,6 +81,7 @@ aerotrack:
     batch-interval: 1s
     heartbeat-interval: 10s
     max-sessions: 200
+    max-sessions-per-ip: 50    # the prod profile lowers this to 10
     send-timeout: 10s          # a send blocked this long closes the connection; the client reconnects
     max-bbox-span-deg: 60
     max-snapshot-aircraft: 10000
@@ -122,6 +123,12 @@ aerotrack:
 
   # Airline and route for a callsign: Virtual Radar Server standing data (CC0, community-maintained; routes
   # can be out of date). Files are fetched when an aircraft is selected and kept in memory.
+  # Per-address request limit for /api/** (token bucket). Off locally; on in the prod profile.
+  rate-limit:
+    enabled: false
+    requests-per-minute: 300
+    burst: 100
+
   # Airport weather reports (METAR) for the airport status panel: US government data, public domain.
   weather:
     enabled: true

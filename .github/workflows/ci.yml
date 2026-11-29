@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (incl. PostGIS via Testcontainers)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: mvn -B verify
+
+  frontend:
+    name: Frontend unit tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx vitest run
+      - run: npx vite build
+
+  stack:
+    name: Docker stack smoke test
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    env:
+      AEROTRACK_DB_PASSWORD: ci-only-password
+      SITE_ADDRESS: ":80"
+      HTTP_PORT: "8088"
+      HTTPS_PORT: "8443"
+      AEROTRACK_PUBLIC_ORIGINS: http://localhost:8088
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build images
+        run: docker compose -f docker-compose.prod.yml build
+      - name: Start the stack
+        run: |
+          docker compose -f docker-compose.prod.yml up -d
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8088/api/v1/health && break
+            sleep 5
+          done
+          curl -fsS http://localhost:8088/api/v1/health
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Browser smoke test against the stack
+        working-directory: frontend
+        env:
+          AEROTRACK_URL: http://localhost:8088
+          PW_CHANNEL: chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/prod-smoke.spec.js --reporter=line
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 200
+      - name: Stop
+        if: always()
+        run: docker compose -f docker-compose.prod.yml down -v

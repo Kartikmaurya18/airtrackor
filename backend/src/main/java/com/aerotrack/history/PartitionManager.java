@@ -39,8 +39,11 @@ public class PartitionManager implements InitializingBean {
             Integer created = jdbc.sql("SELECT aerotrack_ensure_position_partitions(1, 2)").query(Integer.class).single();
             Integer dropped = jdbc.sql("SELECT aerotrack_drop_position_partitions(?)").param(keepDays)
                     .query(Integer.class).single();
-            if (created > 0 || dropped > 0) {
-                log.info("History partitions: created {}, dropped {} (retention {} days)", created, dropped, keepDays);
+            int gaps = jdbc.sql("DELETE FROM history_gap WHERE gap_end < now() - make_interval(days => ?)")
+                    .param(keepDays).update();
+            if (created > 0 || dropped > 0 || gaps > 0) {
+                log.info("History: created {} partitions, dropped {}, removed {} old gap records (retention {} days)",
+                        created, dropped, gaps, keepDays);
             }
         } catch (RuntimeException e) {
             log.warn("Partition maintenance failed: {}", e.getMessage());

@@ -1,0 +1,38 @@
+# AeroTrack web server.
+# SITE_ADDRESS ":80"               -> plain HTTP (local testing)
+# SITE_ADDRESS "aerotrack.example" -> automatic HTTPS (Let's Encrypt); ports 80 and 443 must reach this server
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), camera=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Backend: REST and the live WebSocket. /actuator is deliberately not routed.
+	handle /api/* {
+		reverse_proxy backend:8081
+	}
+	handle /ws/* {
+		reverse_proxy backend:8081
+	}
+
+	# The single-page app; hashed assets can be cached for a year.
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

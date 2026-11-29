@@ -136,9 +136,9 @@ results are in [performance.md](performance.md).
 | Zustand, TanStack Query | ⏸ not needed yet |
 | PostgreSQL 18 + PostGIS, Flyway, time partitions | ✅ |
 | Valkey, Kafka | ⏸ |
-| Docker Compose | 🟡 database only; the app itself is not containerized |
+| Docker Compose | ✅ whole app: database, backend, web (Caddy, HTTPS), backups (docs/deployment.md) |
 | Git, GitHub | ✅ |
-| GitHub Actions (CI) | ❌ |
+| GitHub Actions (CI) | ✅ tests, image build and a browser smoke test of the Docker stack on every push |
 | Spring Data JPA | ⏸ JdbcClient used instead for now (D-014) |
 | Map clustering at low zoom | ❌ level of detail used instead; needed above about 20,000 aircraft |
 
@@ -151,10 +151,10 @@ results are in [performance.md](performance.md).
 | k6 load tests | 🟡 a Node load tester instead (k6 not installed) |
 | Actuator, Micrometer | ✅ |
 | Prometheus, Grafana | ❌ before beta |
-| Structured logs | 🟡 standard Spring logs, not JSON |
+| Structured logs | ✅ JSON (ECS) in the prod profile |
 | OpenTelemetry, central logging | ❌ Phase 6 |
 | Sign-in (Spring Security + OpenID Connect) | ❌ Phase 5 |
-| HTTPS (host TLS or Caddy/Nginx) | ❌ public demo |
+| HTTPS (host TLS or Caddy/Nginx) | 🟡 Caddy with automatic HTTPS is ready; needs a server and domain |
 
 **4.5 Prove the stack:**
 
@@ -174,10 +174,10 @@ results are in [performance.md](performance.md).
 | Item | Status |
 | --- | --- |
 | Credentials only on the backend, never in Git | ✅ none needed yet; `.env` ignored |
-| HTTPS and secure WebSockets | ❌ |
+| HTTPS and secure WebSockets | 🟡 ready in Caddy; switched on by setting a domain |
 | Allowed-origin check, input and bbox validation | ✅ |
 | WebSocket connection, message-size and subscription limits | ✅ |
-| REST rate limits | ❌ |
+| REST rate limits | ✅ per address (prod profile); WebSocket connections limited per address too |
 | Established sign-in, data protection advice | ❌ 👤 |
 | Policy for military and sensitive aircraft | ❌ 👤 legal advice |
 | Indian boundary depiction; credits visible | 🟡 credits ✅; boundary check ❌ |
@@ -206,7 +206,7 @@ uptime checks, alerts.
 | 99.5% availability | ❌ nothing deployed |
 | 95% of changes within 2 s | ✅ in the lab |
 | 1,000 users and 5,000 aircraft | ✅ in the lab |
-| Backups with a tested restore | ❌ |
+| Backups with a tested restore | 🟡 daily backups, 7 kept; restore tested locally |
 
 ## 6. Deployment
 
@@ -216,7 +216,7 @@ uptime checks, alerts.
 | Public demo | ❌ |
 | Public beta | ❌ |
 | Production | ❌ |
-| Release path (build, tests, image, staging, approval, rollback) | ❌ CI/CD not set up |
+| Release path (build, tests, image, staging, approval, rollback) | 🟡 CI builds and tests images; manual update/rollback documented; automatic deploy in Week 3 |
 
 ## 7. Infrastructure triggers
 
@@ -251,7 +251,7 @@ uptime checks, alerts.
 | Security review; secrets rotated | ❌ |
 | Load test at expected peak with spare capacity | 🟡 lab only |
 | Alerts tested, owners and runbooks | ❌ |
-| Backup restored; rollback rehearsed | ❌ |
+| Backup restored; rollback rehearsed | 🟡 restore tested locally; rollback not rehearsed |
 | Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅ tested; notices ❌ |
 | Monthly budget approved with spending alerts | ❌ 👤 |
 

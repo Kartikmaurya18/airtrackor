@@ -43,6 +43,8 @@ public class AircraftWebSocketHandler extends TextWebSocketHandler {
     }
 
     private final ConcurrentHashMap<String, ClientConnection> connections = new ConcurrentHashMap<>();
+    /** Open connections per client address (behind the proxy this is the real client, prod profile). */
+    private final ConcurrentHashMap<String, Integer> perAddress = new ConcurrentHashMap<>();
     private final StateStore store;
     private final StreamEncoder encoder;
     private final FeedHealth feedHealth;
@@ -71,6 +73,13 @@ public class AircraftWebSocketHandler extends TextWebSocketHandler {
             session.close(CloseStatus.SERVICE_OVERLOAD.withReason("Too many connections"));
             return;
         }
+        String address = address(session);
+        if (perAddress.merge(address, 1, Integer::sum) > cfg.maxSessionsPerIp()) {
+            perAddress.computeIfPresent(address, (k, n) -> n <= 1 ? null : n - 1);
+            session.close(CloseStatus.POLICY_VIOLATION.withReason("Too many connections from this address"));
+            return;
+        }
+        session.getAttributes().put("aerotrack.address", address);
         if (session instanceof NativeWebSocketSession nativeSession) {
             jakarta.websocket.Session ws = nativeSession.getNativeSession(jakarta.websocket.Session.class);
             if (ws != null) {
@@ -138,10 +147,20 @@ public class AircraftWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        Object address = session.getAttributes().remove("aerotrack.address");
+        if (address != null) {
+            perAddress.computeIfPresent((String) address, (k, n) -> n <= 1 ? null : n - 1);
+        }
         ClientConnection conn = connections.remove(session.getId());
         if (conn != null) {
             conn.close(status);
         }
+    }
+
+    private static String address(WebSocketSession session) {
+        return session.getRemoteAddress() == null ? "unknown"
+                : session.getRemoteAddress().getAddress() == null ? session.getRemoteAddress().getHostString()
+                : session.getRemoteAddress().getAddress().getHostAddress();
     }
 
     Collection<ClientConnection> connections() {

@@ -30,7 +30,8 @@ public record AeroTrackProperties(
         @NotNull @Valid History history,
         @NotNull @Valid Airports airports,
         @NotNull @Valid FlightInfo flightInfo,
-        @NotNull @Valid Weather weather) {
+        @NotNull @Valid Weather weather,
+        @NotNull @Valid RateLimit rateLimit) {
 
     public enum SourceType { SYNTHETIC, ADSBFI }
 
@@ -89,6 +90,7 @@ public record AeroTrackProperties(
             @NotNull Duration batchInterval,
             @NotNull Duration heartbeatInterval,
             @Min(1) int maxSessions,
+            @Min(1) int maxSessionsPerIp,
             @NotNull Duration sendTimeout,
             @DecimalMin("0.01") @DecimalMax("360") double maxBboxSpanDeg,
             @Min(1) int maxSnapshotAircraft,
@@ -143,6 +145,10 @@ public record AeroTrackProperties(
      * Airline names and routes from Virtual Radar Server's standing data (CC0, community-maintained), fetched
      * per file when an aircraft is selected and cached in memory.
      */
+    /** Per-client-address limit for /api/** (on in the prod profile). */
+    public record RateLimit(boolean enabled, @Min(1) int requestsPerMinute, @Min(1) int burst) {
+    }
+
     /** Airport weather (METAR) from aviationweather.gov, cached per station. */
     public record Weather(
             boolean enabled,

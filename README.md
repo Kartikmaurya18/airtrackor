@@ -10,7 +10,17 @@ and [docs/performance.md](docs/performance.md). Everything done and left, sectio
 > **Data rules.** The default source is **synthetic** (simulated aircraft, clearly labelled). The adsb.fi
 > source is for **personal, non-commercial use only**: do not put it on a public site.
 
-## Run it (Windows)
+## Run everything in Docker
+
+```powershell
+copy .env.example .env     # set AEROTRACK_DB_PASSWORD
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Open http://localhost:8088. Database, backend, web server (HTTPS with a domain) and daily backups, simulated
+traffic only. Server setup, settings, backups and rollback: [docs/deployment.md](docs/deployment.md).
+
+## Run it for development (Windows)
 
 Prerequisites: Java 21+ (25 recommended), Maven 3.9+, Node.js 22+. Docker Desktop for the database (optional).
 

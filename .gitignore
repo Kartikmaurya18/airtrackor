@@ -31,3 +31,6 @@ scripts/out/
 # Playwright output
 test-results/
 playwright-report/
+
+# Production backups (docker-compose.prod.yml)
+backups/

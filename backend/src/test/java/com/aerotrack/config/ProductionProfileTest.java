@@ -1,0 +1,71 @@
+package com.aerotrack.config;
+
+import com.aerotrack.TestProps;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Duration;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** The prod profile (without the database): rate limits on, metrics hidden, simulated traffic only. */
+@ActiveProfiles("prod")
+@AutoConfigureMockMvc
+@SpringBootTest(properties = {
+        "AEROTRACK_PUBLIC_ORIGINS=https://aerotrack.example.test",
+        "AEROTRACK_RATE_LIMIT_BURST=3",
+        "aerotrack.ingest.enabled=false",
+})
+class ProductionProfileTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Test
+    void apiIsRateLimitedPerAddress() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(get("/api/v1/health").with(r -> { r.setRemoteAddr("203.0.113.7"); return r; }))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/health").with(r -> { r.setRemoteAddr("203.0.113.7"); return r; }))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.title").value("Too many requests"));
+        // Another address is unaffected.
+        mvc.perform(get("/api/v1/health").with(r -> { r.setRemoteAddr("203.0.113.8"); return r; }))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void onlyHealthIsExposedFromActuator() throws Exception {
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void guardRejectsLiveDataAndStoringIt() {
+        AeroTrackProperties base = TestProps.defaults();
+        AeroTrackProperties live = new AeroTrackProperties(AeroTrackProperties.SourceType.ADSBFI, base.freshness(),
+                base.state(), base.synthetic(), base.adsbfi(), base.realtime(), base.history(), base.airports(),
+                base.flightInfo(), base.weather(), base.rateLimit());
+        assertThatThrownBy(() -> ProductionGuard.check(live)).hasMessageContaining("not licensed for public display");
+
+        AeroTrackProperties.History h = base.history();
+        AeroTrackProperties storing = new AeroTrackProperties(base.source(), base.freshness(), base.state(),
+                base.synthetic(), base.adsbfi(), base.realtime(),
+                new AeroTrackProperties.History(h.enabled(), h.sampleInterval(), h.significantTrackChangeDeg(),
+                        h.significantAltitudeChangeFt(), Duration.ofDays(7), List.of("synthetic", "adsb.fi"),
+                        h.queueCapacity(), h.batchSize(), h.flushInterval(), h.maxWindow()),
+                base.airports(), base.flightInfo(), base.weather(), base.rateLimit());
+        assertThatThrownBy(() -> ProductionGuard.check(storing)).hasMessageContaining("synthetic history");
+    }
+}

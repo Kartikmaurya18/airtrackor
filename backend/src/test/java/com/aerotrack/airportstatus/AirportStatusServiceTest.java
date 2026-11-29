@@ -157,7 +157,8 @@ class AirportStatusServiceTest {
         AeroTrackProperties scenarioProps = new AeroTrackProperties(props.source(), props.freshness(), props.state(),
                 new AeroTrackProperties.Synthetic(1, base.centerLat(), base.centerLon(), base.radiusNm(),
                         base.pollInterval(), 7, 0, TestProps.scenario(true)),
-                props.adsbfi(), props.realtime(), props.history(), props.airports(), props.flightInfo(), props.weather());
+                props.adsbfi(), props.realtime(), props.history(), props.airports(), props.flightInfo(), props.weather(),
+                props.rateLimit());
         SyntheticProvider sim = new SyntheticProvider(scenarioProps, clock);
         InMemoryStateStore store = new InMemoryStateStore(new ReportValidator(scenarioProps), clock, scenarioProps);
         for (int s = 0; s < 15 * 60; s++) {

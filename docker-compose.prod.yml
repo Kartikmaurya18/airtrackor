@@ -1,0 +1,94 @@
+# AeroTrack: the whole app in Docker (database, backend, web server with HTTPS, daily backups).
+#
+#   cp .env.example .env        # then edit .env
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# See docs/deployment.md. Simulated traffic only: the backend refuses to start on adsb.fi data (ProductionGuard).
+name: aerotrack
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"   # log rotation: 5 files of 10 MB per container
+    max-file: "5"
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_DB: aerotrack
+      POSTGRES_USER: aerotrack
+      POSTGRES_PASSWORD: ${AEROTRACK_DB_PASSWORD:?Set AEROTRACK_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerotrack -d aerotrack"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    logging: *logging
+
+  backend:
+    build: ./backend
+    image: aerotrack-backend:${AEROTRACK_VERSION:-local}
+    environment:
+      SPRING_PROFILES_ACTIVE: db,prod
+      AEROTRACK_DB_URL: jdbc:postgresql://db:5432/aerotrack?reWriteBatchedInserts=true
+      AEROTRACK_DB_PASSWORD: ${AEROTRACK_DB_PASSWORD:?Set AEROTRACK_DB_PASSWORD in .env}
+      AEROTRACK_PUBLIC_ORIGINS: ${AEROTRACK_PUBLIC_ORIGINS:?Set AEROTRACK_PUBLIC_ORIGINS in .env}
+      AEROTRACK_HISTORY_RETENTION: ${AEROTRACK_HISTORY_RETENTION:-7d}
+      AEROTRACK_RATE_LIMIT_PER_MINUTE: ${AEROTRACK_RATE_LIMIT_PER_MINUTE:-300}
+      AEROTRACK_MAX_SESSIONS: ${AEROTRACK_MAX_SESSIONS:-500}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    build: ./frontend
+    image: aerotrack-web:${AEROTRACK_VERSION:-local}
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy-data:/data       # HTTPS certificates
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  # Daily database dump, keeping the last BACKUP_KEEP_DAYS days in ./backups on the host.
+  backup:
+    image: postgis/postgis:18-3.6
+    environment:
+      PGPASSWORD: ${AEROTRACK_DB_PASSWORD:?Set AEROTRACK_DB_PASSWORD in .env}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sleep 120
+        while true; do
+          f=/backups/aerotrack-$$(date -u +%Y%m%dT%H%MZ).dump
+          if pg_dump -h db -U aerotrack -d aerotrack -Fc -f "$$f"; then echo "backup ok: $$f"; else echo "backup FAILED"; rm -f "$$f"; fi
+          find /backups -name 'aerotrack-*.dump' -mtime +$$BACKUP_KEEP_DAYS -delete
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,41 @@
+# Public deployment. Use with the database profile:  --spring.profiles.active=db,prod
+# Everything secret or site-specific comes from environment variables (see .env.example in the repo root).
+server:
+  port: 8081
+  shutdown: graceful
+  # Behind the Caddy reverse proxy: trust X-Forwarded-For from private (Docker) addresses only, so rate limits
+  # see the real client address.
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health      # metrics stay private; the proxy does not route /actuator at all
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs           # one JSON object per line, ready for log collection
+
+aerotrack:
+  # Simulated traffic only. adsb.fi data is for personal, non-commercial use and must never be shown publicly;
+  # ProductionGuard refuses to start otherwise.
+  source: synthetic
+
+  realtime:
+    allowed-origins: ${AEROTRACK_PUBLIC_ORIGINS}   # comma-separated, e.g. https://aerotrack.example.in
+    max-sessions: ${AEROTRACK_MAX_SESSIONS:500}
+    max-sessions-per-ip: ${AEROTRACK_MAX_SESSIONS_PER_IP:10}
+
+  rate-limit:
+    enabled: true
+    requests-per-minute: ${AEROTRACK_RATE_LIMIT_PER_MINUTE:300}
+    burst: ${AEROTRACK_RATE_LIMIT_BURST:100}
+
+  history:
+    retention: ${AEROTRACK_HISTORY_RETENTION:7d}
