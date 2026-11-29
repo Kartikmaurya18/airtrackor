@@ -31,6 +31,7 @@ where the build follows it, deviates from it, or found something it did not know
 | D-021 | 2026-11-29 | Automatic deploy after CI, with smoke test and automatic rollback |
 | D-022 | 2026-11-29 | India's boundary from Survey of India data, switched on only with SoI permission |
 | D-023 | 2026-11-29 | Render free plan as the first host: one container, airports in memory, no history |
+| D-024 | 2026-11-29 | Private live mode: real aircraft on a server only behind the site password |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -284,3 +285,12 @@ airports and runways are loaded into memory (`aerotrack.airports.in-memory`, `In
 as the PostGIS repository) and position history/playback is off. Measured with Render's free limits (512 MB, 0.1 CPU):
 about 180 MB used; backend ready about 2 minutes after a start, airports about 2 minutes later. The service sleeps
 after 15 minutes without visitors. The Oracle/Compose setup is unchanged and remains the path for history and scale.
+
+### D-024 Private live mode
+The owner wants real aircraft on the Render site before any provider has granted public use. adsb.fi allows
+personal, non-commercial use, so a server may show it only to its owner: with the `prod` profile, `aerotrack.source`
+other than synthetic is honoured only when `aerotrack.private-live=true` AND `SITE_PASSWORD=on` (the whole site is
+behind the login). Otherwise `PrivateLiveMode` (an EnvironmentPostProcessor) switches the source back to synthetic
+before any bean exists, so turning the password off can never publish live data; `ProductionGuard` re-checks the
+same rule, and live data is still never stored. Tested in the Render image: password on, 83 real aircraft around
+Delhi; password off, simulated.

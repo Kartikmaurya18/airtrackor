@@ -57,7 +57,8 @@ class ProductionProfileTest {
         AeroTrackProperties live = new AeroTrackProperties(AeroTrackProperties.SourceType.ADSBFI, base.freshness(),
                 base.state(), base.synthetic(), base.adsbfi(), base.realtime(), base.history(), base.airports(),
                 base.flightInfo(), base.weather(), base.rateLimit());
-        assertThatThrownBy(() -> ProductionGuard.check(live)).hasMessageContaining("not licensed for public display");
+        assertThatThrownBy(() -> ProductionGuard.check(live, false)).hasMessageContaining("not licensed for public display");
+        ProductionGuard.check(live, true); // private live mode: allowed
 
         AeroTrackProperties.History h = base.history();
         AeroTrackProperties storing = new AeroTrackProperties(base.source(), base.freshness(), base.state(),
@@ -66,6 +67,6 @@ class ProductionProfileTest {
                         h.significantAltitudeChangeFt(), Duration.ofDays(7), List.of("synthetic", "adsb.fi"),
                         h.queueCapacity(), h.batchSize(), h.flushInterval(), h.maxWindow()),
                 base.airports(), base.flightInfo(), base.weather(), base.rateLimit());
-        assertThatThrownBy(() -> ProductionGuard.check(storing)).hasMessageContaining("synthetic history");
+        assertThatThrownBy(() -> ProductionGuard.check(storing, true)).hasMessageContaining("synthetic history");
     }
 }

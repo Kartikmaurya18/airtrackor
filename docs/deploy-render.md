@@ -51,6 +51,27 @@ After that, every push to `main` redeploys automatically once GitHub CI has pass
 | `AEROTRACK_PUBLIC_ORIGINS` | — | the site's exact address(es), comma-separated |
 | `AEROTRACK_MAX_SESSIONS` | `100` | open map connections allowed |
 
+## Private live mode (real aircraft, only you)
+
+Shows real aircraft from adsb.fi instead of simulated ones. adsb.fi's data is for **personal, non-commercial use
+only**, so this works only while the whole site is behind the password. If `SITE_PASSWORD` is ever set to `off`, the
+server switches back to simulated traffic by itself (decision D-024). Don't share the login.
+
+Service → **Environment** → add:
+
+| Variable | Value |
+|---|---|
+| `AEROTRACK_SOURCE` | `adsbfi` |
+| `AEROTRACK_PRIVATE_LIVE` | `true` |
+| `AEROTRACK_ADSBFI_LAT` / `AEROTRACK_ADSBFI_LON` | centre: Delhi `28.5665` / `77.1031`; Mumbai `19.0896` / `72.8656` |
+| `AEROTRACK_ADSBFI_DISTNM` | radius in nautical miles, at most `250` |
+
+→ **Save, rebuild and deploy**. Back to simulated traffic: set `AEROTRACK_SOURCE` to `synthetic`.
+
+In this mode: aircraft appear only within the circle; coverage depends on volunteers' receivers (Delhi good, Mumbai
+patchy); live data is never stored. The simulated Mumbai airport scenario is off, so airport status shows real
+traffic only.
+
 India's boundary from Survey of India (`SOI_BOUNDARY`) is not available on Render: the file is never in Git and
 Render builds from Git. Use a server deployment for it once permission is granted.
 

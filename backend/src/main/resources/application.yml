@@ -35,6 +35,9 @@ logging:
 aerotrack:
   # synthetic (default; safe for demos) or adsbfi (private, personal, non-commercial use only)
   source: synthetic
+  # Servers (prod profile): adsbfi is only allowed with private-live=true AND SITE_PASSWORD=on (PrivateLiveMode);
+  # otherwise the server falls back to synthetic. Personal, non-commercial use only.
+  private-live: false
 
   freshness:
     live-for: 15s            # LIVE when position age <= 15 s
