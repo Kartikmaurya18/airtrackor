@@ -1,6 +1,16 @@
 # AeroTrack web server.
 # SITE_ADDRESS ":80"               -> plain HTTP (local testing)
 # SITE_ADDRESS "aerotrack.example" -> automatic HTTPS (Let's Encrypt); ports 80 and 443 must reach this server
+#
+# TRUSTED_PROXIES: only when another proxy sits in front of Caddy (Render: "private_ranges"), so the client's
+# address in X-Forwarded-For is kept and rate limits see real visitors. Default: trust nothing in front.
+# BACKEND_ADDRESS: where the backend listens (Docker Compose: backend:8081; single container: 127.0.0.1:8081).
+{
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 
@@ -19,10 +29,10 @@
 
 	# Backend: REST and the live WebSocket. /actuator is deliberately not routed.
 	handle /api/* {
-		reverse_proxy backend:8081
+		reverse_proxy {$BACKEND_ADDRESS:backend:8081}
 	}
 	handle /ws/* {
-		reverse_proxy backend:8081
+		reverse_proxy {$BACKEND_ADDRESS:backend:8081}
 	}
 
 	# The single-page app; hashed assets can be cached for a year.

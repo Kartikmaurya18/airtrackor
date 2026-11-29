@@ -36,7 +36,7 @@ public final class TestProps {
                                 new AeroTrackProperties.LodTier(7, Duration.ofSeconds(3)))),
                 new AeroTrackProperties.History(false, Duration.ofSeconds(10), 15, 1000, Duration.ofDays(7),
                         List.of("synthetic"), 200_000, 5000, Duration.ofSeconds(2), Duration.ofHours(24)),
-                new AeroTrackProperties.Airports(false, false, "classpath:airports/sample.csv",
+                new AeroTrackProperties.Airports(false, false, false, "classpath:airports/sample.csv",
                         "classpath:airports/runways-sample.csv", List.of("IN"),
                         List.of("large_airport", "medium_airport", "small_airport")),
                 new AeroTrackProperties.FlightInfo(true, "classpath:standing-data", Duration.ofHours(24),

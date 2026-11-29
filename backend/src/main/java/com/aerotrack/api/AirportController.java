@@ -1,7 +1,7 @@
 package com.aerotrack.api;
 
 import com.aerotrack.airport.Airport;
-import com.aerotrack.airport.AirportRepository;
+import com.aerotrack.airport.AirportDirectory;
 import com.aerotrack.airportstatus.AirportStatusService;
 import com.aerotrack.provider.AircraftProvider;
 import com.aerotrack.config.AeroTrackProperties;
@@ -28,14 +28,14 @@ public class AirportController {
     private static final double AREA_RADIUS_NM = 30;
     private static final int MAX_LIMIT = 500;
 
-    private final ObjectProvider<AirportRepository> repository;
+    private final ObjectProvider<AirportDirectory> repository;
     private final StateStore store;
     private final Clock clock;
     private final Duration liveFor;
     private final AirportStatusService statusService;
     private final AircraftProvider provider;
 
-    public AirportController(ObjectProvider<AirportRepository> repository, StateStore store, Clock clock,
+    public AirportController(ObjectProvider<AirportDirectory> repository, StateStore store, Clock clock,
                              AeroTrackProperties props, AirportStatusService statusService,
                              AircraftProvider provider) {
         this.repository = repository;
@@ -55,7 +55,7 @@ public class AirportController {
         if (code.length() > 16) {
             throw new IllegalArgumentException("code is too long");
         }
-        AirportRepository repo = repo();
+        AirportDirectory repo = repo();
         Airport a = repo.byCode(code).orElseThrow(() -> new NotFoundException("No airport with code " + code));
         return statusService.status(a, repo.runways(a.ident()), provider.info().synthetic());
     }
@@ -65,7 +65,7 @@ public class AirportController {
     public AirportListResponse list(@RequestParam(required = false) String q,
                                     @RequestParam(required = false) String bbox,
                                     @RequestParam(defaultValue = "50") int limit) {
-        AirportRepository repo = repo();
+        AirportDirectory repo = repo();
         if (limit < 1 || limit > MAX_LIMIT) {
             throw new IllegalArgumentException("limit must be between 1 and " + MAX_LIMIT);
         }
@@ -101,10 +101,10 @@ public class AirportController {
                 new LiveArea(AREA_RADIUS_NM, near.size(), onGround, near.size() - onGround, closest));
     }
 
-    private AirportRepository repo() {
-        AirportRepository repo = repository.getIfAvailable();
+    private AirportDirectory repo() {
+        AirportDirectory repo = repository.getIfAvailable();
         if (repo == null) {
-            throw new FeatureDisabledException("Airports are not enabled on this server (start it with the db profile).");
+            throw new FeatureDisabledException("Airports are not enabled on this server (start it with the db profile, or set aerotrack.airports.in-memory=true).");
         }
         return repo;
     }

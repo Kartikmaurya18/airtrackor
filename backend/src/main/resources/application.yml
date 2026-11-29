@@ -114,7 +114,8 @@ aerotrack:
 
   # Phase 3: airports from OurAirports (public domain), imported once when the table is empty
   airports:
-    enabled: false
+    enabled: false           # stored in PostgreSQL: switched on by the db profile
+    in-memory: false         # no database (Render free plan): load India's airports into memory at startup
     import-on-start: true
     csv-url: https://davidmegginson.github.io/ourairports-data/airports.csv
     runways-csv-url: https://davidmegginson.github.io/ourairports-data/runways.csv

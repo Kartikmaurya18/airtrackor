@@ -1,0 +1,10 @@
+# Only used by the single-container build (deploy/render/Dockerfile, context = repository root).
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/public/boundaries
+backend/target
+backups
+.git
+docs

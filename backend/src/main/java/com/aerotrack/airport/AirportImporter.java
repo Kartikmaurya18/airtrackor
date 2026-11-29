@@ -255,6 +255,11 @@ public class AirportImporter {
     }
 
     private InputStream open(String location) throws IOException, InterruptedException {
+        return open(location, resources);
+    }
+
+    /** Opens an http(s), file: or classpath: location. */
+    static InputStream open(String location, ResourceLoader resources) throws IOException, InterruptedException {
         if (location.startsWith("http://") || location.startsWith("https://")) {
             HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15))
                     .followRedirects(HttpClient.Redirect.NORMAL).build();
@@ -270,7 +275,7 @@ public class AirportImporter {
         return resources.getResource(location).getInputStream();
     }
 
-    private static String get(List<String> row, Map<String, Integer> col, String name) {
+    static String get(List<String> row, Map<String, Integer> col, String name) {
         Integer i = col.get(name);
         return i == null || i >= row.size() ? "" : row.get(i);
     }

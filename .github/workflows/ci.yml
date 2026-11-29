@@ -67,6 +67,8 @@ jobs:
             echo "::error title=Image build failed::$msg"
             exit 1
           fi
+      - name: Build the Render single-container image (deploy/render)
+        run: docker build --progress plain -f deploy/render/Dockerfile -t aerotrack-render:ci .
       - name: Start the stack
         run: |
           docker compose -f docker-compose.prod.yml up -d

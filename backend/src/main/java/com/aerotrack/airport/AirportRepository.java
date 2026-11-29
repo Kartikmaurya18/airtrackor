@@ -13,7 +13,7 @@ import java.util.Optional;
 
 @Repository
 @ConditionalOnProperty(name = "aerotrack.airports.enabled", havingValue = "true")
-public class AirportRepository {
+public class AirportRepository implements AirportDirectory {
 
     private static final String COLUMNS = """
             id, ident, type, name, icao_code, iata_code, municipality, iso_country, iso_region, elevation_ft,
@@ -31,7 +31,7 @@ public class AirportRepository {
         return jdbc.sql("SELECT count(*) FROM airport").query(Long.class).single();
     }
 
-    /** Exact code matches first (IATA, ICAO, ident), then name or city matches; bigger airports first. */
+    @Override
     public List<Airport> search(String query, int limit) {
         String q = query.trim().toUpperCase(Locale.ROOT);
         String like = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
@@ -44,7 +44,7 @@ public class AirportRepository {
                 .query(AirportRepository::airport).list();
     }
 
-    /** Airports inside a map area, biggest first (so a limit keeps the important ones). */
+    @Override
     public List<Airport> inBox(BoundingBox b, int limit) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM airport"
                         + " WHERE location && ST_MakeEnvelope(:w, :s, :e, :n, 4326)::geography"
@@ -55,7 +55,7 @@ public class AirportRepository {
                 .query(AirportRepository::airport).list();
     }
 
-    /** By IATA, ICAO or OurAirports ident (case-insensitive); prefers the largest match. */
+    @Override
     public Optional<Airport> byCode(String code) {
         String c = code.trim().toUpperCase(Locale.ROOT);
         return jdbc.sql("SELECT " + COLUMNS + " FROM airport WHERE iata_code = :c OR icao_code = :c OR ident = :c"
@@ -68,7 +68,7 @@ public class AirportRepository {
         return jdbc.sql("SELECT count(*) FROM runway").query(Long.class).single();
     }
 
-    /** Open runways of an airport, by OurAirports ident (e.g. VABB), longest first. */
+    @Override
     public List<Runway> runways(String airportIdent) {
         return jdbc.sql("""
                         SELECT id, airport_ident, length_ft, closed, le_ident, le_lat, le_lon, le_heading_deg,

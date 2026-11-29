@@ -1,0 +1,24 @@
+# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repository. Guide: docs/deploy-render.md.
+# Free plan: no card needed; sleeps after 15 minutes with no visitors (about a minute to wake); simulated traffic only.
+services:
+  - type: web
+    name: aerotrack
+    runtime: docker
+    plan: free
+    region: singapore              # closest Render region to India
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass  # redeploys after a push to main, once GitHub CI has passed
+    envVars:
+      # Private until the boundary/legal reviews are done (docs/map-boundaries.md).
+      - key: SITE_PASSWORD
+        value: "on"
+      - key: BASIC_AUTH_USER
+        value: aerotrack
+      - key: BASIC_AUTH_HASH         # bcrypt hash of your password; entered in the dashboard, never in Git
+        sync: false
+      - key: AEROTRACK_PUBLIC_ORIGINS  # https://<service-name>.onrender.com
+        sync: false
+      - key: AEROTRACK_MAX_SESSIONS
+        value: "100"

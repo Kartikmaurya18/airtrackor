@@ -131,9 +131,13 @@ public record AeroTrackProperties(
             @NotNull Duration maxWindow) {
     }
 
-    /** Airport reference data from OurAirports (public domain). */
+    /**
+     * Airport reference data from OurAirports (public domain). {@code enabled}: stored in PostgreSQL (db profile);
+     * {@code inMemory}: loaded into memory at startup instead, for servers without a database.
+     */
     public record Airports(
             boolean enabled,
+            boolean inMemory,
             boolean importOnStart,
             @NotBlank String csvUrl,
             @NotBlank String runwaysCsvUrl,
