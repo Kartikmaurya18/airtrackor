@@ -3,7 +3,9 @@
 # endpoints answer 503.
 spring:
   autoconfigure:
-    exclude: ""   # re-enable the DataSource, JDBC and Flyway auto-configuration excluded in application.yml
+    # Re-enable the DataSource, JDBC, Flyway and session auto-configuration excluded in application.yml.
+    exclude:
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${AEROTRACK_DB_URL:jdbc:postgresql://localhost:5442/aerotrack?reWriteBatchedInserts=true}
     username: ${AEROTRACK_DB_USER:aerotrack}
@@ -18,4 +20,6 @@ aerotrack:
   history:
     enabled: true
   airports:
+    enabled: true
+  accounts:
     enabled: true

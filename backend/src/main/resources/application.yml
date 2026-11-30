@@ -15,9 +15,24 @@ spring:
       - org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration
       - org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration
       - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
+      - org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
+      # No username/password users: sign-in is Google only (and a local test login). Stops Boot from creating a
+      # default user with a generated password.
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
+  session:
+    jdbc:
+      initialize-schema: never   # tables come from Flyway (V5)
 
 server:
   port: 8081   # 8080 is taken by a local Jenkins on the dev machine
+  servlet:
+    session:
+      timeout: 30d             # stay signed in for 30 days of inactivity
+      cookie:
+        name: AEROTRACK_SESSION
+        http-only: true
+        same-site: lax         # lax: the cookie must arrive on Google's redirect back to the site
+        max-age: 30d
 
 management:
   endpoints:
@@ -100,6 +115,15 @@ aerotrack:
         update-interval: 10s
       - below-zoom: 7
         update-interval: 3s
+
+  # Week 5: user accounts (need the "db" profile, which switches this on). Sign-in with Google when both values are
+  # set (docs/deploy-render.md, "Sign-in with Google"); dev-login is a local test login, refused on servers.
+  accounts:
+    enabled: false
+  auth:
+    google-client-id: ${AEROTRACK_GOOGLE_CLIENT_ID:}
+    google-client-secret: ${AEROTRACK_GOOGLE_CLIENT_SECRET:}
+    dev-login: false
 
   # Phase 3: sampled position history (needs the "db" profile)
   history:

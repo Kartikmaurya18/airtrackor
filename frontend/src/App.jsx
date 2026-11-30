@@ -8,6 +8,7 @@ import Banner from './components/Banner.jsx'
 import AboutDialog from './components/AboutDialog.jsx'
 import FpsMeter from './components/FpsMeter.jsx'
 import PlaybackBar, { formatIst } from './components/PlaybackBar.jsx'
+import AccountMenu, { useAccount } from './components/AccountMenu.jsx'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
 import { createBenchFeed } from './live/benchFeed.js'
@@ -18,6 +19,15 @@ import { getJson } from './lib/api.js'
 
 const params = new URLSearchParams(window.location.search)
 const BENCH = Number(params.get('bench')) || 0
+
+// Back from Google sign-in: remember the outcome once, then clean the address bar.
+const SIGN_IN_RESULT = params.has('signInFailed') ? 'failed' : params.has('signedIn') ? 'ok' : null
+if (SIGN_IN_RESULT) {
+  params.delete('signedIn')
+  params.delete('signInFailed')
+  const rest = params.toString()
+  window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
+}
 
 // ?bench=5000: browser-only map test. ?transport=rest: Phase 1 polling fallback. Default: WebSocket.
 function createFeed(store, onStatus) {
@@ -79,6 +89,8 @@ export default function App() {
   const [officialBoundary, setOfficialBoundary] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(() => window.location.hash === '#about')
   const [mode, setMode] = useState('live') // 'live' or 'playback'
+  const account = useAccount()
+  const [signInNotice, setSignInNotice] = useState(SIGN_IN_RESULT)
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
   const mapRef = useRef(null)
@@ -183,6 +195,19 @@ export default function App() {
             >
               {mode === 'live' ? '⏪ Playback' : '● Back to live'}
             </button>
+          )}
+          {BENCH === 0 && (
+            <div className="mt-1.5">
+              <AccountMenu account={account} />
+            </div>
+          )}
+          {signInNotice && (
+            <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
+              {signInNotice === 'failed' ? 'Sign-in did not complete. Please try again.' : 'Signed in.'}{' '}
+              <button type="button" className="underline" onClick={() => setSignInNotice(null)}>
+                OK
+              </button>
+            </p>
           )}
         </div>
         <SearchBox onPickAircraft={onPickAircraft} onPickAirport={onPickAirport} disabled={BENCH > 0} />

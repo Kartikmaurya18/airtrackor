@@ -33,6 +33,7 @@ where the build follows it, deviates from it, or found something it did not know
 | D-023 | 2026-11-29 | Render free plan as the first host: one container, airports in memory, no history |
 | D-024 | 2026-11-29 | Private live mode: real aircraft on a server only behind the site password |
 | D-025 | 2026-11-30 | Playback: area windows loaded by the browser and interpolated; Neon free for Render |
+| D-026 | 2026-12-01 | Accounts: Google sign-in only, sessions in PostgreSQL, CSRF cookie, delete anytime |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -310,3 +311,19 @@ Delhi; password off, simulated.
 - **Render:** Neon's free PostgreSQL (1 GB, sleeps when idle, no card). Sampling every 30 s and 1-day retention:
   about 15 rows/s with simulated traffic, about 250 MB per recorded day, at most about two days kept. Measured in
   the Render image against PostGIS with Render's limits: 185 MB memory.
+
+### D-026 Accounts (Week 5)
+- **Google sign-in only** (OpenID Connect through Spring Security): no passwords stored, one click for users,
+  basic scopes only (no Google review needed to publish). A local test login (`aerotrack.auth.dev-login`) exists
+  for development and browser tests; `ProductionGuard` refuses to start a server with it.
+- **Data kept:** `app_user` = provider, provider account ID, e-mail, display name, created and last sign-in times.
+  Deleting the account deletes the row and all its sessions (sessions are indexed by `user:<id>`); later personal
+  data (saved filters, watchlists, alerts) will reference `app_user` with ON DELETE CASCADE.
+- **Sessions in PostgreSQL** (Spring Session JDBC, tables in Flyway V5): Render sleeps and redeploys often; users
+  stay signed in for up to 30 days. Cookie `AEROTRACK_SESSION`: HttpOnly, SameSite=Lax (needed for Google's
+  redirect back), Secure on servers. No session is created for visitors who are not signed in.
+- **CSRF:** Spring Security's SPA mode: `XSRF-TOKEN` cookie, `X-XSRF-TOKEN` header on every POST/PUT/DELETE.
+- **Everything stays public**: accounts only add personal features. The site's Basic password (Caddy) is ignored
+  by the backend (no Basic login there). Sign-in paths live under `/api/v1/auth/` so the existing proxy route
+  covers them; the Google callback is built from forwarded headers (checked in the Render image: https address).
+- Accounts need the database; without it `/api/v1/me` says `accountsAvailable: false` and the app shows nothing.

@@ -50,6 +50,7 @@ After that, every push to `main` redeploys automatically once GitHub CI has pass
 | `BASIC_AUTH_USER` / `BASIC_AUTH_HASH` | `aerotrack` / — | login |
 | `AEROTRACK_PUBLIC_ORIGINS` | — | the site's exact address(es), comma-separated |
 | `AEROTRACK_MAX_SESSIONS` | `100` | open map connections allowed |
+| `AEROTRACK_GOOGLE_CLIENT_ID` / `AEROTRACK_GOOGLE_CLIENT_SECRET` | — | Google sign-in (needs the database) |
 
 ## Playback with Neon (free PostgreSQL, no card)
 
@@ -85,6 +86,30 @@ with the simulated traffic: roughly 250 MB per day recorded. With `1d` retention
 **Live mode and playback:** adsb.fi's terms do not allow storing its data, so in private live mode nothing new is
 recorded; playback shows only earlier recordings (of simulated traffic) and says so. Real aircraft will be
 recorded once a source that permits storage is used.
+
+## Sign-in with Google
+
+Accounts are optional (the map works without one) and need the Neon database (previous section). Users sign in
+with Google; the site stores only their Google account ID, name and e-mail. Sessions are kept in the database, so
+nobody is signed out when Render sleeps or redeploys.
+
+1. Go to <https://console.cloud.google.com> and sign in. Top bar → project list → **New project** → name
+   `AeroTrack` → **Create**, then select it.
+2. Menu → **Google Auth Platform** (or *APIs & Services → OAuth consent screen*) → **Get started**:
+   - App name `AeroTrack India`, your e-mail as support e-mail → **Next**
+   - Audience: **External** → **Next**; contact e-mail → **Next**; agree → **Create**.
+3. **Audience** → **Test users** → **Add users**: your own Gmail address (and anyone else who should try it).
+   While the app is in *Testing*, only these users (up to 100) can sign in. The app asks only for name, e-mail and
+   account ID (the basic `openid`, `email`, `profile` scopes), so **Publish app** later needs no Google review.
+4. **Clients** → **Create client** → type **Web application**, name `AeroTrack Render`:
+   - Authorised JavaScript origins: `https://aerotrack-xv23.onrender.com`
+   - Authorised redirect URIs: `https://aerotrack-xv23.onrender.com/api/v1/auth/oauth2/code/google`
+   - **Create**, then copy the **Client ID** and **Client secret**.
+5. Render → service → **Environment** → add `AEROTRACK_GOOGLE_CLIENT_ID` and `AEROTRACK_GOOGLE_CLIENT_SECRET` →
+   **Save, rebuild and deploy**.
+
+A **Sign in with Google** button then appears under the title. Account menu: sign out, delete account (deletes the
+account and its sessions at once). If you use another address (own domain), add it to both lists in step 4.
 
 ## Private live mode (real aircraft, only you)
 

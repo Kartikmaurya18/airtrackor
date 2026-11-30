@@ -14,7 +14,7 @@ results are in [performance.md](performance.md).
 | Roadmap phases 0–2 (private MVP) | ✅ Done, apart from 👤 items in Phase 0 |
 | Phase 3 (details and history) | 🟡 Done, including playback (D-025); public demo pending |
 | Phase 4 (performance) | ✅ Done in the lab; real-hardware map test and slow-client test open |
-| Phase 5 (product features, second source) | 🟡 Airport pages and weather done; sign-in, saved filters, alerts and a second source not started |
+| Phase 5 (product features, second source) | 🟡 Airport pages, weather and Google sign-in done (D-026); saved filters, alerts and a second source next |
 | Phases 6–8 (production, launch, growth) | ❌ Not started; blocked by 👤 data rights and budget |
 | Biggest blocker | 👤 A data licence for public display. The free sources forbid commercial use and are thin over Mumbai. |
 
@@ -48,7 +48,7 @@ results are in [performance.md](performance.md).
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
 | Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
 | Version 1 | Airport pages | 🟡 Airport panel with live aircraft and status; no separate shareable pages |
-| Version 1 | Accounts, saved filters, alerts | ❌ Phase 5 |
+| Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and alerts next |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |
 | Later | Schedules and flight status | ❌ 👤 needs a licensed source (routes only, from community data) |
 | Later | Weather layers | 🟡 Airport weather (METAR) in the status panel; no map layer |
@@ -118,7 +118,7 @@ results are in [performance.md](performance.md).
 | aircraft_position (PostGIS, partitioned by time) | ✅ |
 | airport | ✅ plus runway |
 | aircraft (registration, type, operator) | ❌ registration and type come from the feed; no registry table |
-| app_user, saved_filter, alert_rule | ❌ Phase 5 |
+| app_user, saved_filter, alert_rule | 🟡 app_user ✅ (V5); saved_filter, alert_rule next |
 | flight | ❌ needs a source that identifies flights |
 
 ## 4. Technology stack
@@ -153,7 +153,7 @@ results are in [performance.md](performance.md).
 | Prometheus, Grafana | ❌ before beta |
 | Structured logs | ✅ JSON (ECS) in the prod profile |
 | OpenTelemetry, central logging | ❌ Phase 6 |
-| Sign-in (Spring Security + OpenID Connect) | ❌ Phase 5 |
+| Sign-in (Spring Security + OpenID Connect) | ✅ Google; sessions in PostgreSQL; CSRF (D-026) |
 | HTTPS (host TLS or Caddy/Nginx) | 🟡 Caddy with automatic HTTPS is ready; needs a server and domain |
 
 **4.5 Prove the stack:**
@@ -236,7 +236,7 @@ uptime checks, alerts.
 | 2 Real-time streaming | ✅ | — |
 | 3 Details and history | 🟡 | Public synthetic demo (needs the reviews) |
 | 4 Performance | ✅ | Slow-client load test; repeat tests on the real server |
-| 5 Product features, second source | 🟡 | Sign-in, saved filters, alerts; second source adapter and merge rules; evaluate Kafka. Done: airport pages, weather |
+| 5 Product features, second source | 🟡 | Saved filters, alerts; second source adapter and merge rules; evaluate Kafka. Done: airport pages, weather, sign-in |
 | 6 Production readiness and beta | ❌ | 👤 signed data and map rights, legal and privacy review; CI/CD, staging, security review, monitoring, backups, runbooks |
 | 7 Launch and operations | ❌ | After Phase 6 |
 | 8 Growth | ❌ | After launch |
@@ -286,7 +286,7 @@ uptime checks, alerts.
    depends on the answers.
 2. 👤 **Decide learning-only or commercial.** It changes how much of Phases 6–8 matters.
 3. ~~**Playback slider**~~ done (D-025).
-4. **Phase 5:** sign-in, saved filters, alerts; then the second-source adapter once a provider replies.
+4. **Phase 5:** ~~sign-in~~ done (D-026); saved filters, alerts; then the second-source adapter once a provider replies.
 5. **Public synthetic demo:** containerize the app, add CI (GitHub Actions), REST rate limits and HTTPS, and
    have the map's Indian boundaries checked.
 6. 👤 Run `?bench=5000` on a laptop and a phone; install Java 25.

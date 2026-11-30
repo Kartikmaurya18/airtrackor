@@ -3,6 +3,10 @@
 server:
   port: 8081
   shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        secure: true         # HTTPS only
   # Behind the Caddy reverse proxy: trust X-Forwarded-For from private (Docker) addresses only, so rate limits
   # see the real client address.
   forward-headers-strategy: native

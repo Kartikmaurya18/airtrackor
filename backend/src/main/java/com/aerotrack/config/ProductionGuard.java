@@ -1,5 +1,6 @@
 package com.aerotrack.config;
 
+import com.aerotrack.account.AuthProperties;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
@@ -17,15 +18,25 @@ public class ProductionGuard implements InitializingBean {
 
     private final AeroTrackProperties props;
     private final Environment env;
+    private final AuthProperties auth;
 
-    public ProductionGuard(AeroTrackProperties props, Environment env) {
+    public ProductionGuard(AeroTrackProperties props, Environment env, AuthProperties auth) {
         this.props = props;
         this.env = env;
+        this.auth = auth;
     }
 
     @Override
     public void afterPropertiesSet() {
         check(props, PrivateLiveMode.allowed(env));
+        checkAuth(auth);
+    }
+
+    /** The local test login lets anyone sign in as anyone: never on a server. */
+    static void checkAuth(AuthProperties auth) {
+        if (auth.devLogin()) {
+            throw new IllegalStateException("The prod profile does not allow aerotrack.auth.dev-login=true.");
+        }
     }
 
     static void check(AeroTrackProperties props, boolean privateLive) {

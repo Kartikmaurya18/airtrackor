@@ -68,5 +68,7 @@ class ProductionProfileTest {
                         h.queueCapacity(), h.batchSize(), h.flushInterval(), h.maxWindow()),
                 base.airports(), base.flightInfo(), base.weather(), base.rateLimit());
         assertThatThrownBy(() -> ProductionGuard.check(storing, true)).hasMessageContaining("synthetic history");
+        assertThatThrownBy(() -> ProductionGuard.checkAuth(new com.aerotrack.account.AuthProperties(null, null, true)))
+                .hasMessageContaining("dev-login");
     }
 }

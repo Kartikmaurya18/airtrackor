@@ -116,8 +116,20 @@ export default function AboutDialog({ onClose, live, officialBoundary }) {
             Personal Data Protection Act, 2023.
           </p>
           <p>
-            <strong>No accounts, cookies, analytics or advertising.</strong> The site does not ask for or store
+            <strong>No analytics or advertising.</strong> The map works without an account and without giving any
             personal information.
+          </p>
+          <p>
+            <strong>Accounts are optional.</strong> If you sign in with Google, the site stores your Google account
+            ID, name and e-mail address, to recognise you and keep what you save. It receives nothing else from Google
+            (no contacts, no password). Nothing is shared or used for advertising. You can delete your account at any
+            time from the account menu: the account and everything saved with it are deleted at once, and you are
+            signed out on every device.
+          </p>
+          <p>
+            <strong>Cookies.</strong> Only cookies the site needs to work: a security token (XSRF-TOKEN) that
+            protects your account from forged requests and, while you are signed in, a session cookie
+            (AEROTRACK_SESSION) that keeps you signed in for up to 30 days.
           </p>
           <p>
             <strong>Server logs.</strong> Like most websites, the server records each request (IP address, time, page
