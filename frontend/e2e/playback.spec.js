@@ -21,7 +21,7 @@ test('playback: replays recorded aircraft, moves with the slider, returns to liv
   await expect(page.getByText(/playback\)/)).toBeVisible() // status bar transport
   await expect(page.getByText(/[1-9][\d,]* aircraft in view/)).toBeVisible({ timeout: 20_000 })
 
-  // Seek to the start: the time shown changes and aircraft are still replayed.
+  // Seek to the first recording (works even when only seconds are recorded, e.g. a fresh CI stack).
   const time = page.getByTestId('playback-time')
   const before = await time.textContent()
   const min = await slider.getAttribute('min')
@@ -29,7 +29,7 @@ test('playback: replays recorded aircraft, moves with the slider, returns to liv
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
     set.call(el, v)
     el.dispatchEvent(new Event('input', { bubbles: true }))
-  }, String(Number(min) + 60_000))
+  }, min)
   await expect(time).not.toHaveText(before)
   await expect(page.getByText(/[1-9][\d,]* aircraft in view/)).toBeVisible({ timeout: 20_000 })
 

@@ -21,7 +21,7 @@ test('deployed site: live map, simulated label, search, airport status', async (
 
   await page.getByLabel('Search aircraft and airports').fill('BOM')
   await page.getByRole('button', { name: /Chhatrapati Shivaji/ }).click()
-  await expect(page.getByText('Runway in use')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Runway in use', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/aircraft within 30 nm/)).toBeVisible()
 
   // About & privacy: credits, simulated notice, boundary notice.
