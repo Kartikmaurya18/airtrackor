@@ -7,10 +7,12 @@ import AirportPanel from './components/AirportPanel.jsx'
 import Banner from './components/Banner.jsx'
 import AboutDialog from './components/AboutDialog.jsx'
 import FpsMeter from './components/FpsMeter.jsx'
+import PlaybackBar, { formatIst } from './components/PlaybackBar.jsx'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
 import { createBenchFeed } from './live/benchFeed.js'
 import { createLiveSocketFeed } from './live/liveSocketFeed.js'
+import { createPlaybackFeed } from './live/playbackFeed.js'
 import { toBbox } from './live/viewport.js'
 import { getJson } from './lib/api.js'
 
@@ -76,10 +78,12 @@ export default function App() {
   const [selectedAirport, setSelectedAirport] = useState(null)
   const [officialBoundary, setOfficialBoundary] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(() => window.location.hash === '#about')
+  const [mode, setMode] = useState('live') // 'live' or 'playback'
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
   const mapRef = useRef(null)
   const maxSpanRef = useRef(60)
+  const lastViewRef = useRef(null) // [bbox, zoom]: handed to a new feed when switching live <-> playback
   const selectedInfo = useSelectedAircraft(selectedId)
 
   const onStatus = useCallback((patch) => {
@@ -88,11 +92,18 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const feed = createFeed(store, onStatus)
+    const feed =
+      mode === 'playback'
+        ? createPlaybackFeed({ store, onStatus, maxSpanDeg: maxSpanRef.current })
+        : createFeed(store, onStatus)
     feedRef.current = feed
     feed.start()
-    return () => feed.stop()
-  }, [store, onStatus])
+    if (lastViewRef.current) feed.setViewport(...lastViewRef.current)
+    return () => {
+      feed.stop()
+      store.applySnapshot([], Date.now()) // the next feed starts from an empty map
+    }
+  }, [store, onStatus, mode])
 
   // Re-render panels once per second (ages change), and immediately when the selected aircraft changes.
   useEffect(() => {
@@ -107,7 +118,8 @@ export default function App() {
   }, [store, selectedId])
 
   const onViewportChange = useCallback((bounds, center, zoom) => {
-    feedRef.current?.setViewport(toBbox(bounds, center, maxSpanRef.current), zoom)
+    lastViewRef.current = [toBbox(bounds, center, maxSpanRef.current), zoom]
+    feedRef.current?.setViewport(...lastViewRef.current)
   }, [])
 
   const selectAircraft = useCallback((id) => {
@@ -163,21 +175,51 @@ export default function App() {
         <div className="pointer-events-auto rounded-lg bg-gray-900 px-3 py-2 text-white shadow-lg">
           <h1 className="text-sm leading-tight font-semibold tracking-wide">AeroTrack India</h1>
           <p className="text-[11px] text-gray-400">Private prototype</p>
+          {BENCH === 0 && (
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === 'live' ? 'playback' : 'live'))}
+              className="mt-1 rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium hover:bg-white/20"
+            >
+              {mode === 'live' ? '⏪ Playback' : '● Back to live'}
+            </button>
+          )}
         </div>
         <SearchBox onPickAircraft={onPickAircraft} onPickAirport={onPickAirport} disabled={BENCH > 0} />
         <StatusBar status={status} summary={summary} />
         {BENCH > 0 && <FpsMeter />}
       </div>
 
-      {synthetic && (
+      {mode === 'playback' && (
+        <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-amber-500/95 px-4 py-1 text-xs font-semibold tracking-wide text-amber-950 shadow-lg">
+          PLAYBACK · {formatIst(status.playback?.time)}
+        </div>
+      )}
+
+      {mode === 'live' && synthetic && (
         <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-violet-700/90 px-4 py-1 text-xs font-semibold tracking-wide text-white shadow-lg">
           SIMULATED TRAFFIC · not real aircraft
         </div>
       )}
 
       <div className="pointer-events-none absolute right-3 bottom-28 left-3 flex justify-center">
-        <Banner status={status} />
+        {mode === 'live' && <Banner status={status} />}
       </div>
+
+      {mode === 'playback' && (
+        <div className="pointer-events-none absolute right-3 bottom-16 left-3 flex justify-center">
+          <PlaybackBar
+            playback={status.playback}
+            controls={{
+              play: () => feedRef.current?.play?.(),
+              pause: () => feedRef.current?.pause?.(),
+              seek: (t) => feedRef.current?.seek?.(t),
+              setSpeed: (x) => feedRef.current?.setSpeed?.(x),
+            }}
+            onExit={() => setMode('live')}
+          />
+        </div>
+      )}
 
       {selectedId && (
         <div className="pointer-events-none absolute top-20 right-3">

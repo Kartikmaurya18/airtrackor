@@ -32,6 +32,7 @@ where the build follows it, deviates from it, or found something it did not know
 | D-022 | 2026-11-29 | India's boundary from Survey of India data, switched on only with SoI permission |
 | D-023 | 2026-11-29 | Render free plan as the first host: one container, airports in memory, no history |
 | D-024 | 2026-11-29 | Private live mode: real aircraft on a server only behind the site password |
+| D-025 | 2026-11-30 | Playback: area windows loaded by the browser and interpolated; Neon free for Render |
 | M-005 | 2026-11-29 | Route coverage on live data: 43 of 50 aircraft around Delhi |
 | M-004 | 2026-11-29 | Load tests before and after scaling (docs/performance.md) |
 | M-003 | 2026-11-28 | Free sources compared: no single source wins; free quotas cannot sustain live India-wide polling |
@@ -294,3 +295,18 @@ behind the login). Otherwise `PrivateLiveMode` (an EnvironmentPostProcessor) swi
 before any bean exists, so turning the password off can never publish live data; `ProductionGuard` re-checks the
 same rule, and live data is still never stored. Tested in the Render image: password on, 83 real aircraft around
 Delhi; password off, simulated.
+
+### D-025 Playback
+- **API:** `GET /api/v1/history/range` (oldest/newest recorded, whether the current source is recorded) and
+  `GET /api/v1/history/area?bbox&from&to` (every stored position in an area, at most 30 minutes, compact rows
+  like the live stream). A time index on `aircraft_position` (V4) serves both; the primary key cannot.
+- **Browser:** playback is a third feed (`playbackFeed.js`) writing into the same aircraft store as the live
+  feeds, so map, selection and panels are unchanged. It loads 10-minute windows for a slightly widened area,
+  prefetches the next window, and interpolates between samples (straight line; heading the short way round). A
+  sample is held for 60 s with its own time (it ages like a stale live aircraft) and nothing is extrapolated; gaps
+  over 3 minutes are not bridged. The store's clock is set to the playback time, so ages mean the same as live.
+- **Storage:** the source allowlist is unchanged: adsb.fi is never stored, so live mode records nothing and
+  playback says so.
+- **Render:** Neon's free PostgreSQL (1 GB, sleeps when idle, no card). Sampling every 30 s and 1-day retention:
+  about 15 rows/s with simulated traffic, about 250 MB per recorded day, at most about two days kept. Measured in
+  the Render image against PostGIS with Render's limits: 185 MB memory.

@@ -84,6 +84,8 @@ class AircraftControllerTest {
                 .andExpect(jsonPath("$.title").value("Feature not enabled"));
         mvc.perform(get("/api/v1/aircraft/801723/history"))
                 .andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/api/v1/history/range"))
+                .andExpect(status().isServiceUnavailable());
     }
 
     @Test

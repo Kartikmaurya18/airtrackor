@@ -12,7 +12,7 @@ results are in [performance.md](performance.md).
 | Area | Status |
 | --- | --- |
 | Roadmap phases 0–2 (private MVP) | ✅ Done, apart from 👤 items in Phase 0 |
-| Phase 3 (details and history) | 🟡 Done except the playback slider and a public demo |
+| Phase 3 (details and history) | 🟡 Done, including playback (D-025); public demo pending |
 | Phase 4 (performance) | ✅ Done in the lab; real-hardware map test and slow-client test open |
 | Phase 5 (product features, second source) | 🟡 Airport pages and weather done; sign-in, saved filters, alerts and a second source not started |
 | Phases 6–8 (production, launch, growth) | ❌ Not started; blocked by 👤 data rights and budget |
@@ -46,7 +46,7 @@ results are in [performance.md](performance.md).
 | MVP | Callsign and ICAO24 search | ✅ Also registration, flight number (6E 5173) and airports |
 | MVP | Session trails, data age and source labels | ✅ |
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
-| Version 1 | Playback | ❌ API ready, slider not built |
+| Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
 | Version 1 | Airport pages | 🟡 Airport panel with live aircraft and status; no separate shareable pages |
 | Version 1 | Accounts, saved filters, alerts | ❌ Phase 5 |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |
@@ -97,7 +97,7 @@ results are in [performance.md](performance.md).
 | Browser subscription flow (steps 1–6), subId + seq, heartbeat, slow clients | ✅ |
 | History: sampling, batch writes, partitions, retention, gaps on DB failure | ✅ |
 | History: REST endpoint and trail | ✅ |
-| History: playback | ❌ |
+| History: playback | ✅ |
 | Reference and search path | ✅ airports; schedules ❌ |
 
 **REST API (3.3):**
@@ -234,7 +234,7 @@ uptime checks, alerts.
 | 0 Validate and design | 🟡 | 👤 coverage runs in the morning and late night; send provider emails; legal guidance (receivers, map boundaries); decide learning-only or commercial |
 | 1 Basic tracking | ✅ | 👤 real-hardware map test |
 | 2 Real-time streaming | ✅ | — |
-| 3 Details and history | 🟡 | Playback slider; public synthetic demo (needs hosting) |
+| 3 Details and history | 🟡 | Public synthetic demo (needs the reviews) |
 | 4 Performance | ✅ | Slow-client load test; repeat tests on the real server |
 | 5 Product features, second source | 🟡 | Sign-in, saved filters, alerts; second source adapter and merge rules; evaluate Kafka. Done: airport pages, weather |
 | 6 Production readiness and beta | ❌ | 👤 signed data and map rights, legal and privacy review; CI/CD, staging, security review, monitoring, backups, runbooks |
@@ -285,7 +285,7 @@ uptime checks, alerts.
 1. 👤 **Send the provider emails** and run the coverage script in the morning and late night. Every public step
    depends on the answers.
 2. 👤 **Decide learning-only or commercial.** It changes how much of Phases 6–8 matters.
-3. **Playback slider** for stored history (small; the API is ready).
+3. ~~**Playback slider**~~ done (D-025).
 4. **Phase 5:** sign-in, saved filters, alerts; then the second-source adapter once a provider replies.
 5. **Public synthetic demo:** containerize the app, add CI (GitHub Actions), REST rate limits and HTTPS, and
    have the map's Indian boundaries checked.

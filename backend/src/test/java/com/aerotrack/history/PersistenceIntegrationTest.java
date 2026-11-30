@@ -141,6 +141,37 @@ class PersistenceIntegrationTest {
     }
 
     @Test
+    void playbackRangeAndAreaReturnRecordedPositions() throws Exception {
+        awaitTrue(() -> jdbc.sql("SELECT count(*) FROM aircraft_position").query(Long.class).single() >= 20, 30);
+        Instant newest = jdbc.sql("SELECT max(position_time) FROM aircraft_position")
+                .query(java.sql.Timestamp.class).single().toInstant();
+
+        mvc.perform(get("/api/v1/history/range"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.oldest").isNotEmpty())
+                .andExpect(jsonPath("$.newest").isNotEmpty())
+                .andExpect(jsonPath("$.currentSource").value("synthetic"))
+                .andExpect(jsonPath("$.recording").value(true));
+
+        String from = newest.minusSeconds(600).toString();
+        String to = newest.plusSeconds(1).toString();
+        mvc.perform(get("/api/v1/history/area").param("bbox", "70,16,76,22").param("from", from).param("to", to))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields[0]").value("icao24"))
+                .andExpect(jsonPath("$.count").value(org.hamcrest.Matchers.greaterThanOrEqualTo(20)))
+                .andExpect(jsonPath("$.rows[0][0]").isString())
+                .andExpect(jsonPath("$.rows[0][1]").isNumber());
+        // An area with no aircraft, a window over 30 minutes, and an area too large are handled.
+        mvc.perform(get("/api/v1/history/area").param("bbox", "0,0,1,1").param("from", from).param("to", to))
+                .andExpect(jsonPath("$.count").value(0));
+        mvc.perform(get("/api/v1/history/area").param("bbox", "70,16,76,22")
+                        .param("from", newest.minusSeconds(3600).toString()).param("to", to))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/history/area").param("bbox", "0,0,90,10").param("from", from).param("to", to))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void failedWritesAreRecordedAsAGap() {
         Instant noPartition = Instant.parse("2001-01-01T00:00:00Z"); // no partition exists for this day
         writer.flush(List.of(new HistoryRow("abcdef", noPartition, 19, 72, null, null, null, null, null, null,

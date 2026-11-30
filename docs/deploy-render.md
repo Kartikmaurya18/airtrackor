@@ -9,7 +9,7 @@ airline and route, airports and airport status, weather. Password protection sta
 | Card | not needed | needed for Oracle sign-up |
 | Database | none | PostgreSQL + PostGIS |
 | Airports, airport status | ✅ in memory | ✅ |
-| Position history, playback | ❌ | ✅ (7 days) |
+| Position history, playback | ✅ with a free Neon database (1 day) | ✅ (7 days) |
 | Always on | sleeps after 15 min without visitors | ✅ |
 | Resources | 512 MB, 0.1 CPU | up to 4 CPUs, 24 GB (Ampere free) |
 
@@ -39,7 +39,7 @@ After that, every push to `main` redeploys automatically once GitHub CI has pass
 - **Sleep:** with nobody on the site for 15 minutes, Render stops it. The next visitor waits for it to wake (about a
   minute) plus our startup (about 2 minutes). An open map tab keeps it awake.
 - **Restarts:** Render may restart free services at any time; open maps reconnect by themselves.
-- **No history:** playback and aircraft history answer "not enabled" until a database server is used.
+- **History:** playback needs the free Neon database (next section); without it, the Playback button says so.
 - **Hours:** 750 free hours a month per workspace: enough for this one service running all month.
 
 ## Settings (service → Environment)
@@ -50,6 +50,41 @@ After that, every push to `main` redeploys automatically once GitHub CI has pass
 | `BASIC_AUTH_USER` / `BASIC_AUTH_HASH` | `aerotrack` / — | login |
 | `AEROTRACK_PUBLIC_ORIGINS` | — | the site's exact address(es), comma-separated |
 | `AEROTRACK_MAX_SESSIONS` | `100` | open map connections allowed |
+
+## Playback with Neon (free PostgreSQL, no card)
+
+Playback replays recorded aircraft with a time slider (button **⏪ Playback**, top left). Recordings need a
+database; Neon's free plan is enough: 1 GB storage, 100 compute-hours a month, and it sleeps after 5 minutes idle
+(which happens whenever Render sleeps).
+
+1. Sign up at <https://neon.com> (GitHub or Google; no card).
+2. **Create project**: name `aerotrack`, region **AWS Asia Pacific (Singapore)** (next to Render's Singapore), the
+   default Postgres version.
+3. Project dashboard → **Connect**. Switch **Connection pooling off** (the host name must *not* contain
+   `-pooler`; the database setup needs a direct connection). Note the host, database (`neondb`), user
+   (`neondb_owner`) and password.
+4. Optional, to save compute-hours: **Branches → main → compute → Edit**: maximum size 0.25 CU.
+5. Render → service → **Environment** → add (replace `HOST` and the password):
+
+   | Key | Value |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `db,prod` |
+   | `AEROTRACK_DB_URL` | `jdbc:postgresql://HOST/neondb?sslmode=require&reWriteBatchedInserts=true` |
+   | `AEROTRACK_DB_USER` | `neondb_owner` |
+   | `AEROTRACK_DB_PASSWORD` | the Neon password |
+   | `AEROTRACK_HISTORY_RETENTION` | `1d` |
+   | `AEROTRACK_HISTORY_SAMPLEINTERVAL` | `30s` |
+   | `SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE` | `3` |
+
+   → **Save, rebuild and deploy**. The tables, PostGIS and daily partitions are created automatically on start.
+
+What gets recorded: one position per aircraft every 30 s (sooner on turns and climbs), about 15 rows a second
+with the simulated traffic: roughly 250 MB per day recorded. With `1d` retention, at most about two days are kept
+(whole days are deleted), which stays within the 1 GB. Recording happens only while Render is awake.
+
+**Live mode and playback:** adsb.fi's terms do not allow storing its data, so in private live mode nothing new is
+recorded; playback shows only earlier recordings (of simulated traffic) and says so. Real aircraft will be
+recorded once a source that permits storage is used.
 
 ## Private live mode (real aircraft, only you)
 

@@ -90,7 +90,7 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npx playwright test e2e/prod-smoke.spec.js --reporter=line
+          npx playwright test e2e/prod-smoke.spec.js e2e/playback.spec.js --reporter=line --workers=1
       - name: Logs on failure
         if: failure()
         shell: bash
