@@ -3,7 +3,7 @@
 export const AIRCRAFT_SOURCE = 'aircraft'
 export const TRAIL_SOURCE = 'trail'
 export const AIRCRAFT_LAYER = 'aircraft-icons'
-const LABEL_LAYER = 'aircraft-labels'
+export const LABEL_LAYER = 'aircraft-labels'
 
 export const EMPTY = { type: 'FeatureCollection', features: [] }
 
@@ -63,8 +63,19 @@ export function addAircraftLayers(map) {
     paint: {
       'icon-color': ALTITUDE_COLOR,
       'icon-opacity': ['case', ['get', 'stale'], 0.35, 1],
-      'icon-halo-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#111827', '#ffffff'],
-      'icon-halo-width': ['case', ['boolean', ['feature-state', 'selected'], false], 3, 1],
+      // Selected: dark halo. On the user's watchlist: amber halo.
+      'icon-halo-color': [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false], '#111827',
+        ['boolean', ['feature-state', 'watched'], false], '#f59e0b',
+        '#ffffff',
+      ],
+      'icon-halo-width': [
+        'case',
+        ['boolean', ['feature-state', 'selected'], false], 3,
+        ['boolean', ['feature-state', 'watched'], false], 2.5,
+        1,
+      ],
     },
   })
   map.addLayer({

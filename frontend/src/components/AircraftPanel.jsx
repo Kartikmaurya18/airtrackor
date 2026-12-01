@@ -1,4 +1,5 @@
 import { fmt } from '../lib/format.js'
+import WatchButton from './WatchButton.jsx'
 
 const stripNulls = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
@@ -50,7 +51,7 @@ function RouteBlock({ flight }) {
  * Live fields come from the stream (store); registration, type and source type come from the REST details
  * (the stream is kept small and does not carry them).
  */
-export default function AircraftPanel({ aircraft: live, details, history, flight, icao24, ageMs, stale, onClose }) {
+export default function AircraftPanel({ aircraft: live, details, history, flight, icao24, ageMs, stale, watch, onClose }) {
   const aircraft = live ? { ...details, ...stripNulls(live) } : null
   return (
     <aside className="pointer-events-auto w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
@@ -70,14 +71,17 @@ export default function AircraftPanel({ aircraft: live, details, history, flight
             {aircraft?.nonIcao && ' · non-ICAO address'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-          aria-label="Close details"
-        >
-          ✕
-        </button>
+        <div className="flex items-start gap-1">
+          <WatchButton watch={watch} />
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Close details"
+          >
+            ✕
+          </button>
+        </div>
       </header>
 
       {!aircraft ? (

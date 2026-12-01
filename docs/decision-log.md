@@ -327,3 +327,21 @@ Delhi; password off, simulated.
   by the backend (no Basic login there). Sign-in paths live under `/api/v1/auth/` so the existing proxy route
   covers them; the Google callback is built from forwarded headers (checked in the Render image: https address).
 - Accounts need the database; without it `/api/v1/me` says `accountsAvailable: false` and the app shows nothing.
+
+### D-027 Map filters, saved filters and watchlists (Week 6)
+- **Filter on the map, not on the server:** altitude band, airborne / on ground, callsign prefix (airline ICAO code,
+  e.g. AIC, IGO) and "only my watchlist", combined with AND. Applied as a MapLibre layer filter, so the data and
+  the WebSocket subscription do not change and clearing is instant. The same filter object drives a JavaScript
+  check for the "N match filter" count; a unit test evaluates the real MapLibre expression against the JavaScript
+  check so the two always agree. The selected aircraft always stays visible.
+- **Works without an account:** the current filter is kept in the browser (localStorage). Saving named filters
+  and the watchlist need a signed-in account and the database.
+- **Stored per account** (Flyway V6): `saved_filter` (unique name per user, saving the same name replaces it) and
+  `watch_item` (kind `aircraft` by ICAO 24-bit address, i.e. the airframe, or `airport` by code; optional label).
+  Both reference `app_user` with ON DELETE CASCADE, so deleting the account deletes them. Limits: 20 filters and
+  100 watch items per account (409 when reached). API: `GET/POST /api/v1/me/filters`, `DELETE
+  /api/v1/me/filters/{id}`, same for `/api/v1/me/watchlist`; 401 when signed out, CSRF header required, users
+  can only see and delete their own rows (404 otherwise).
+- **Watchlist on the map:** watched aircraft get an amber ring (feature-state). Clicking a watched aircraft finds
+  it anywhere the server tracks it (`GET /api/v1/aircraft/{icao24}`), not only in the current view.
+- In simulated mode callsigns are `SIM…`, so airline prefixes match nothing there; they matter with real data.

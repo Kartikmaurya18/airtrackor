@@ -21,6 +21,9 @@ export default function StatusBar({ status, summary }) {
       <span>
         <b className="font-semibold text-gray-900">{summary.count.toLocaleString('en-IN')}</b> aircraft in view
         {summary.stale > 0 && <span className="text-gray-400"> · {summary.stale} stale</span>}
+        {summary.matching != null && (
+          <span className="text-sky-700"> · {summary.matching.toLocaleString('en-IN')} match filter</span>
+        )}
       </span>
       <span title="Age of the newest position on screen">
         Data age: <b className="font-semibold text-gray-900">{fmt.age(summary.newestAgeMs)}</b>

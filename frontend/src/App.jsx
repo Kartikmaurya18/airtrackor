@@ -9,6 +9,8 @@ import AboutDialog from './components/AboutDialog.jsx'
 import FpsMeter from './components/FpsMeter.jsx'
 import PlaybackBar, { formatIst } from './components/PlaybackBar.jsx'
 import AccountMenu, { useAccount } from './components/AccountMenu.jsx'
+import FilterPanel from './components/FilterPanel.jsx'
+import WatchlistPanel from './components/WatchlistPanel.jsx'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
 import { createBenchFeed } from './live/benchFeed.js'
@@ -16,6 +18,8 @@ import { createLiveSocketFeed } from './live/liveSocketFeed.js'
 import { createPlaybackFeed } from './live/playbackFeed.js'
 import { toBbox } from './live/viewport.js'
 import { getJson } from './lib/api.js'
+import { useCurrentFilter, useSaved } from './lib/saved.js'
+import { isActive, matches, toMapFilter } from './live/filters.js'
 
 const params = new URLSearchParams(window.location.search)
 const BENCH = Number(params.get('bench')) || 0
@@ -91,6 +95,9 @@ export default function App() {
   const [mode, setMode] = useState('live') // 'live' or 'playback'
   const account = useAccount()
   const [signInNotice, setSignInNotice] = useState(SIGN_IN_RESULT)
+  const saved = useSaved(account.me?.user?.id ?? null)
+  const [filter, setFilter] = useCurrentFilter()
+  const [sidePanel, setSidePanel] = useState(null) // 'filter' | 'watchlist' | null
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
   const mapRef = useRef(null)
@@ -152,15 +159,56 @@ export default function App() {
     mapRef.current?.flyTo({ center: [a.lon, a.lat], zoom: Math.max(mapRef.current.getZoom(), 9.5) })
   }, [selectAirport])
 
+  // "Watchlist only" needs the watchlist, so it is ignored while signed out.
+  const effectiveFilter = useMemo(
+    () => (filter.watchlistOnly && !saved.enabled ? { ...filter, watchlistOnly: false } : filter),
+    [filter, saved.enabled],
+  )
+  const filterOn = isActive(effectiveFilter)
+  const mapFilter = useMemo(
+    () => toMapFilter(effectiveFilter, saved.watchedAircraft, selectedId),
+    [effectiveFilter, saved.watchedAircraft, selectedId],
+  )
+
   let newestAgeMs = null
+  let matching = 0
   for (const a of store.values()) {
     const age = store.ageMs(a)
     if (newestAgeMs == null || age < newestAgeMs) newestAgeMs = age
+    if (filterOn && matches(a, effectiveFilter, saved.watchedAircraft)) matching++
   }
-  const summary = { count: store.size(), stale: store.staleCount(), newestAgeMs }
+  const summary = { count: store.size(), stale: store.staleCount(), newestAgeMs, matching: filterOn ? matching : null }
   const selected = selectedId ? store.get(selectedId) : null
   const synthetic = status.source?.synthetic
   const flight = useFlightInfo(selectedId, selected?.callsign)
+  const signInAvailable = (account.me?.signIn?.length ?? 0) > 0
+
+  const toggleWatch = (kind, ref, label) => {
+    if (!saved.enabled) return null
+    const item = saved.findWatch(kind, ref)
+    return { watching: !!item, toggle: () => (item ? saved.removeWatch(item.id) : saved.addWatch(kind, ref, label)) }
+  }
+
+  // Watchlist: find an aircraft wherever the server tracks it (not only in view), or go to an airport.
+  const findAircraft = async (w) => {
+    const here = store.get(w.ref)
+    if (here) {
+      onPickAircraft(here)
+      return null
+    }
+    const res = await getJson(`/api/v1/aircraft/${encodeURIComponent(w.ref)}`)
+    if (res.ok) {
+      onPickAircraft(res.data.aircraft)
+      return null
+    }
+    return res.status === 404 ? `${w.label ?? w.ref.toUpperCase()} is not being tracked right now.` : 'Could not look it up. Please try again.'
+  }
+  const findAirport = async (w) => {
+    const res = await getJson(`/api/v1/airports/${encodeURIComponent(w.ref)}`)
+    if (!res.ok) return res.status === 404 ? `${w.ref} was not found.` : 'Airport details unavailable right now.'
+    onPickAirport(res.data.airport)
+    return null
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -169,6 +217,8 @@ export default function App() {
         selectedId={selectedId}
         selectedAirport={selectedAirport}
         baseTrail={selectedInfo?.trail}
+        filter={mapFilter}
+        watched={saved.watchedAircraft}
         onSelect={(id) => {
           selectAircraft(id)
           if (!id) setSelectedAirport(null)
@@ -184,30 +234,75 @@ export default function App() {
       />
 
       <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-start gap-3">
-        <div className="pointer-events-auto rounded-lg bg-gray-900 px-3 py-2 text-white shadow-lg">
-          <h1 className="text-sm leading-tight font-semibold tracking-wide">AeroTrack India</h1>
-          <p className="text-[11px] text-gray-400">Private prototype</p>
-          {BENCH === 0 && (
-            <button
-              type="button"
-              onClick={() => setMode((m) => (m === 'live' ? 'playback' : 'live'))}
-              className="mt-1 rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium hover:bg-white/20"
-            >
-              {mode === 'live' ? '⏪ Playback' : '● Back to live'}
-            </button>
-          )}
-          {BENCH === 0 && (
-            <div className="mt-1.5">
-              <AccountMenu account={account} />
-            </div>
-          )}
-          {signInNotice && (
-            <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
-              {signInNotice === 'failed' ? 'Sign-in did not complete. Please try again.' : 'Signed in.'}{' '}
-              <button type="button" className="underline" onClick={() => setSignInNotice(null)}>
-                OK
+        <div className="flex flex-col items-start gap-2">
+          <div className="pointer-events-auto rounded-lg bg-gray-900 px-3 py-2 text-white shadow-lg">
+            <h1 className="text-sm leading-tight font-semibold tracking-wide">AeroTrack India</h1>
+            <p className="text-[11px] text-gray-400">Private prototype</p>
+            {BENCH === 0 && (
+              <button
+                type="button"
+                onClick={() => setMode((m) => (m === 'live' ? 'playback' : 'live'))}
+                className="mt-1 rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium hover:bg-white/20"
+              >
+                {mode === 'live' ? '⏪ Playback' : '● Back to live'}
               </button>
-            </p>
+            )}
+            {BENCH === 0 && (
+              <div className="mt-1 flex gap-1">
+                {[
+                  ['filter', filterOn ? 'Filter · on' : 'Filter'],
+                  ['watchlist', saved.enabled ? `Watchlist · ${saved.watchlist.length}` : 'Watchlist'],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-expanded={sidePanel === id}
+                    onClick={() => setSidePanel((p) => (p === id ? null : id))}
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                      sidePanel === id ? 'bg-white text-gray-900' : id === 'filter' && filterOn ? 'bg-sky-600 hover:bg-sky-500' : 'bg-white/10 hover:bg-white/20'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {BENCH === 0 && (
+              <div className="mt-1.5">
+                <AccountMenu account={account} />
+              </div>
+            )}
+            {signInNotice && (
+              <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
+                {signInNotice === 'failed' ? 'Sign-in did not complete. Please try again.' : 'Signed in.'}{' '}
+                <button type="button" className="underline" onClick={() => setSignInNotice(null)}>
+                  OK
+                </button>
+              </p>
+            )}
+          </div>
+          {sidePanel && (
+            <div className="pointer-events-none">
+              {sidePanel === 'filter' ? (
+                <FilterPanel
+                  filter={filter}
+                  onChange={setFilter}
+                  counts={{ matching, total: summary.count }}
+                  saved={saved}
+                  signInAvailable={signInAvailable}
+                  onClose={() => setSidePanel(null)}
+                />
+              ) : (
+                <WatchlistPanel
+                  saved={saved}
+                  signInAvailable={signInAvailable}
+                  inView={(id) => store.get(id) != null}
+                  onFindAircraft={findAircraft}
+                  onFindAirport={findAirport}
+                  onClose={() => setSidePanel(null)}
+                />
+              )}
+            </div>
           )}
         </div>
         <SearchBox onPickAircraft={onPickAircraft} onPickAirport={onPickAirport} disabled={BENCH > 0} />
@@ -256,6 +351,7 @@ export default function App() {
             flight={flight}
             ageMs={selected ? store.ageMs(selected) : null}
             stale={selected ? store.isStale(selectedId) : false}
+            watch={toggleWatch('aircraft', selectedId, selected?.callsign ?? selectedInfo?.details?.registration)}
             onClose={() => setSelectedId(null)}
           />
         </div>
@@ -278,6 +374,7 @@ export default function App() {
             code={selectedAirport}
             onClose={() => setSelectedAirport(null)}
             onSelectAircraft={(a) => onPickAircraft(a)}
+            watch={(a) => toggleWatch('airport', selectedAirport, a.name)}
           />
         </div>
       )}

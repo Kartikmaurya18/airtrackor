@@ -4,7 +4,7 @@ import { Map as MapLibreMap, NavigationControl, ScaleControl, AttributionControl
 // which breaks under Vite's dependency pre-bundling. Let Vite emit the file and point MapLibre at it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { addAircraftIcons } from './aircraftIcon.js'
-import { addAircraftLayers, applyDiff, AIRCRAFT_LAYER, AIRCRAFT_SOURCE, TRAIL_SOURCE, EMPTY } from './layers.js'
+import { addAircraftLayers, applyDiff, AIRCRAFT_LAYER, AIRCRAFT_SOURCE, LABEL_LAYER, TRAIL_SOURCE, EMPTY } from './layers.js'
 import { addAirportLayers, createAirportLoader, AIRPORT_LAYER, AIRPORT_SOURCE } from './airportLayer.js'
 import { applyBoundaryView } from './boundaries.js'
 
@@ -19,15 +19,20 @@ const MUMBAI = [72.8656, 19.0896]
  * animation frame; React never renders per aircraft.
  *
  * baseTrail: [[lon, lat], ...] for the selected aircraft (stored history or session trail), extended live here.
+ * filter: MapLibre filter expression for the aircraft layers (filters.js toMapFilter), or null for all.
+ * watched: Set of icao24 on the user's watchlist, drawn with an amber halo.
  */
 export default function AircraftMap({
-  store, selectedId, selectedAirport, baseTrail, onSelect, onSelectAirport, onViewportChange, onMapReady, onBoundary,
+  store, selectedId, selectedAirport, baseTrail, filter = null, watched, onSelect, onSelectAirport, onViewportChange,
+  onMapReady, onBoundary,
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
   const selectedRef = useRef(selectedId)
   const airportRef = useRef(selectedAirport)
   const trailRef = useRef([])
+  const filterRef = useRef(filter)
+  const watchedRef = useRef(new Set())
   const callbacks = useRef({})
   callbacks.current = { onSelect, onSelectAirport, onViewportChange, onMapReady, onBoundary }
 
@@ -96,6 +101,8 @@ export default function AircraftMap({
         inSource.clear()
         store.markAllDirty()
         setTrail(map, trailRef.current)
+        applyFilter(map, filterRef.current)
+        for (const id of watchedRef.current) map.setFeatureState({ source: AIRCRAFT_SOURCE, id }, { watched: true })
       }
       // India view: base-map borders hidden; Survey of India boundary drawn if present (boundaries.js).
       applyBoundaryView(map, 'airport-points').then((official) => callbacks.current.onBoundary?.(official))
@@ -155,6 +162,24 @@ export default function AircraftMap({
     if (selectedId) map.setFeatureState({ source: AIRCRAFT_SOURCE, id: selectedId }, { selected: true })
   }, [selectedId])
 
+  // Filter: a layer filter, so nothing is removed from the data and clearing it is instant.
+  useEffect(() => {
+    filterRef.current = filter
+    const map = mapRef.current
+    if (map?.getLayer(AIRCRAFT_LAYER)) applyFilter(map, filter)
+  }, [filter])
+
+  // Watchlist halo, with feature-state (kept by MapLibre even while the aircraft is out of view).
+  useEffect(() => {
+    const next = watched ?? new Set()
+    const previous = watchedRef.current
+    watchedRef.current = next
+    const map = mapRef.current
+    if (!map || !map.getSource(AIRCRAFT_SOURCE)) return
+    for (const id of previous) if (!next.has(id)) map.setFeatureState({ source: AIRCRAFT_SOURCE, id }, { watched: false })
+    for (const id of next) if (!previous.has(id)) map.setFeatureState({ source: AIRCRAFT_SOURCE, id }, { watched: true })
+  }, [watched])
+
   // Trail of the selected aircraft: start from stored history / session trail, then extend live in flush().
   useEffect(() => {
     trailRef.current = baseTrail ?? []
@@ -189,4 +214,8 @@ function setTrail(map, coords) {
       ? EMPTY
       : { type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} },
   )
+}
+
+function applyFilter(map, filter) {
+  for (const layer of [AIRCRAFT_LAYER, LABEL_LAYER]) map.setFilter(layer, filter ?? null)
 }

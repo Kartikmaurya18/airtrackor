@@ -121,7 +121,7 @@ export default function AboutDialog({ onClose, live, officialBoundary }) {
           </p>
           <p>
             <strong>Accounts are optional.</strong> If you sign in with Google, the site stores your Google account
-            ID, name and e-mail address, to recognise you and keep what you save. It receives nothing else from Google
+            ID, name and e-mail address, to recognise you and keep what you save (your saved filters and watchlist). It receives nothing else from Google
             (no contacts, no password). Nothing is shared or used for advertising. You can delete your account at any
             time from the account menu: the account and everything saved with it are deleted at once, and you are
             signed out on every device.

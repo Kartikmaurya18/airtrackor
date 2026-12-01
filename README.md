@@ -115,6 +115,9 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 | `GET /api/v1/airports?q=` or `?bbox=` | Airport search or airports in an area (db profile) |
 | `GET /api/v1/airports/{code}` | Airport plus live aircraft within 30 nm (db profile) |
 | `GET /api/v1/airports/{code}/status` | Estimated status: holding, runway in use, movements, go-arounds, weather (db profile) |
+| `GET /api/v1/me` | Who is signed in and how to sign in (accounts need the db profile) |
+| `GET/POST /api/v1/me/filters`, `DELETE /api/v1/me/filters/{id}` | Saved map filters of the signed-in user |
+| `GET/POST /api/v1/me/watchlist`, `DELETE /api/v1/me/watchlist/{id}` | Watched aircraft and airports of the signed-in user |
 | `GET /api/v1/health` | App and feed health (status, last success, data age) |
 | `WS /ws/aircraft` | Live stream; see [docs/websocket-protocol.md](docs/websocket-protocol.md) |
 | `GET /actuator/health`, `/actuator/metrics` | Infrastructure health and Micrometer metrics |

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getJson } from '../lib/api.js'
 import { fmt } from '../lib/format.js'
 import AirportStatus from './AirportStatus.jsx'
+import WatchButton from './WatchButton.jsx'
 
 const TYPE_LABEL = {
   large_airport: 'Large airport',
@@ -10,8 +11,11 @@ const TYPE_LABEL = {
   seaplane_base: 'Seaplane base',
 }
 
-/** Airport details and the live aircraft within 30 nm, refreshed every 5 s. */
-export default function AirportPanel({ code, onClose, onSelectAircraft }) {
+/**
+ * Airport details and the live aircraft within 30 nm, refreshed every 5 s.
+ * watch(airport) returns the watch toggle for this airport (or null when nobody is signed in).
+ */
+export default function AirportPanel({ code, onClose, onSelectAircraft, watch }) {
   const [state, setState] = useState({ loading: true })
 
   useEffect(() => {
@@ -50,9 +54,12 @@ export default function AirportPanel({ code, onClose, onSelectAircraft }) {
             </p>
           )}
         </div>
-        <button type="button" onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close airport">
-          ✕
-        </button>
+        <div className="flex items-start gap-1">
+          {a && <WatchButton watch={watch?.(a)} />}
+          <button type="button" onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close airport">
+            ✕
+          </button>
+        </div>
       </header>
 
       {state.loading && <p className="px-4 py-3 text-gray-500">Loading…</p>}
