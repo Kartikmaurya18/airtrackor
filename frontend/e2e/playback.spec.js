@@ -33,8 +33,11 @@ test('playback: replays recorded aircraft, moves with the slider, returns to liv
   await expect(time).not.toHaveText(before)
   await expect(page.getByText(/[1-9][\d,]* aircraft in view/)).toBeVisible({ timeout: 20_000 })
 
-  // Play at 60x: time advances.
+  // Speed can be changed; then play at 1x: time advances. (1x, not faster: a freshly started stack has only about
+  // a minute recorded, and faster playback reaches the end and stops before the test can press Pause.)
   await page.getByLabel('Playback speed').selectOption('60')
+  await expect(page.getByLabel('Playback speed')).toHaveValue('60')
+  await page.getByLabel('Playback speed').selectOption('1')
   const t1 = await time.textContent()
   await page.getByRole('button', { name: 'Play' }).click()
   await expect(time).not.toHaveText(t1, { timeout: 10_000 })
