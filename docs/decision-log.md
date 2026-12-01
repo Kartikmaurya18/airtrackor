@@ -345,3 +345,24 @@ Delhi; password off, simulated.
 - **Watchlist on the map:** watched aircraft get an amber ring (feature-state). Clicking a watched aircraft finds
   it anywhere the server tracks it (`GET /api/v1/aircraft/{icao24}`), not only in the current view.
 - In simulated mode callsigns are `SIM…`, so airline prefixes match nothing there; they matter with real data.
+
+### D-028 Alerts (Week 7)
+- **Rules per account** (Flyway V7 `alert_rule`): an aircraft (ICAO 24-bit address) and an event: takes off,
+  lands, appears (tracked again after leaving coverage), or comes within 2-100 nm of an airport. The airport's
+  position is copied into the rule when it is created, so checking needs no airport lookup. 50 rules per
+  account (409 when reached).
+- **Checked on the server** every 5 s against the live state store (`AlertEngine`, logic in `AlertDetector`).
+  Take-off and landing need the new phase on two checks in a row (on-ground flags flicker); "airborne" needs an
+  altitude. Nothing fires on the first look at an aircraft (after a restart or a new rule). Near-airport fires on
+  entering the radius and re-arms only after leaving it plus 2 nm. A rule fires at most once per 10 minutes.
+  Stale positions are ignored. Simulated aircraft are marked "(simulated)" in the message.
+- **Delivered in the app:** fired alerts are stored (`alert_event`, 7 days, at most 200 per account); the app
+  polls every 20 s and shows a pop-up, an unread badge, and a desktop notification when the tab is in the
+  background and the user allowed it. E-mail is deferred: it needs a mail provider and opt-in handling.
+- **Cheap when idle:** rules are loaded once and kept in memory (updated as users add or delete them); the newest
+  alert id per user is kept in memory, so a poll with nothing new does not touch the database. That keeps Neon's
+  free compute for real work. Deleting the account removes its rules from memory at once (`AccountDeleted`
+  event) and its rows through ON DELETE CASCADE.
+- **Limits, stated in the app:** checks run only while the server runs. On Render's free plan the server sleeps
+  after 15 minutes without visitors, so alerts are not checked while nobody has the site open. One server
+  instance only (rules and state are in process); a second instance would need shared state (HLD section 7).

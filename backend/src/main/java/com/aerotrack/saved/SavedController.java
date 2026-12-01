@@ -6,10 +6,8 @@ import com.aerotrack.api.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -70,13 +68,6 @@ public class SavedController {
             throw new NotFoundException("No watchlist item " + id);
         }
         return ResponseEntity.noContent().build();
-    }
-
-    @ExceptionHandler(LimitReachedException.class)
-    public ProblemDetail limit(LimitReachedException e) {
-        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-        pd.setTitle("Limit reached");
-        return pd;
     }
 
     private static long user(HttpServletRequest request) {

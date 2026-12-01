@@ -51,7 +51,7 @@ function RouteBlock({ flight }) {
  * Live fields come from the stream (store); registration, type and source type come from the REST details
  * (the stream is kept small and does not carry them).
  */
-export default function AircraftPanel({ aircraft: live, details, history, flight, icao24, ageMs, stale, watch, onClose }) {
+export default function AircraftPanel({ aircraft: live, details, history, flight, icao24, ageMs, stale, watch, onAlert, onClose }) {
   const aircraft = live ? { ...details, ...stripNulls(live) } : null
   return (
     <aside className="pointer-events-auto w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
@@ -73,6 +73,16 @@ export default function AircraftPanel({ aircraft: live, details, history, flight
         </div>
         <div className="flex items-start gap-1">
           <WatchButton watch={watch} />
+          {onAlert && (
+            <button
+              type="button"
+              onClick={onAlert}
+              title="Get an alert when this aircraft takes off, lands or comes near an airport"
+              className="rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-gray-600 ring-1 ring-gray-300 hover:bg-gray-100"
+            >
+              🔔 Alert
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

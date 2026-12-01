@@ -48,7 +48,7 @@ results are in [performance.md](performance.md).
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
 | Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
 | Version 1 | Airport pages | 🟡 Airport panel with live aircraft and status; no separate shareable pages |
-| Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); alerts next |
+| Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); in-app alerts ✅ (D-028); e-mail alerts later |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |
 | Later | Schedules and flight status | ❌ 👤 needs a licensed source (routes only, from community data) |
 | Later | Weather layers | 🟡 Airport weather (METAR) in the status panel; no map layer |
@@ -286,7 +286,7 @@ uptime checks, alerts.
    depends on the answers.
 2. 👤 **Decide learning-only or commercial.** It changes how much of Phases 6–8 matters.
 3. ~~**Playback slider**~~ done (D-025).
-4. **Phase 5:** ~~sign-in~~ done (D-026); ~~saved filters and watchlists~~ done (D-027); alerts next; then the
+4. **Phase 5:** ~~sign-in~~ done (D-026); ~~saved filters and watchlists~~ done (D-027); ~~alerts~~ done in the app (D-028); then the
    second-source adapter once a provider replies.
 5. **Public synthetic demo:** containerize the app, add CI (GitHub Actions), REST rate limits and HTTPS, and
    have the map's Indian boundaries checked.

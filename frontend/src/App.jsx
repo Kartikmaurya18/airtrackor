@@ -11,6 +11,9 @@ import PlaybackBar, { formatIst } from './components/PlaybackBar.jsx'
 import AccountMenu, { useAccount } from './components/AccountMenu.jsx'
 import FilterPanel from './components/FilterPanel.jsx'
 import WatchlistPanel from './components/WatchlistPanel.jsx'
+import AlertsPanel from './components/AlertsPanel.jsx'
+import AlertToasts from './components/AlertToasts.jsx'
+import { notifyDesktop, useAlerts } from './lib/alerts.js'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
 import { createBenchFeed } from './live/benchFeed.js'
@@ -97,7 +100,15 @@ export default function App() {
   const [signInNotice, setSignInNotice] = useState(SIGN_IN_RESULT)
   const saved = useSaved(account.me?.user?.id ?? null)
   const [filter, setFilter] = useCurrentFilter()
-  const [sidePanel, setSidePanel] = useState(null) // 'filter' | 'watchlist' | null
+  const [sidePanel, setSidePanel] = useState(null) // 'filter' | 'watchlist' | 'alerts' | null
+  const [alertTarget, setAlertTarget] = useState(null) // { icao24, label } when opened from an aircraft
+  const [toasts, setToasts] = useState([])
+  const onNewAlerts = useCallback((events) => {
+    setToasts((t) => [...t, ...[...events].reverse()].slice(-5))
+    notifyDesktop(events)
+  }, [])
+  const alerts = useAlerts(account.me?.user?.id ?? null, onNewAlerts)
+  const dismissToast = useCallback((id) => setToasts((t) => t.filter((e) => e.id !== id)), [])
   const [, setTick] = useState(0)
   const feedRef = useRef(null)
   const mapRef = useRef(null)
@@ -252,6 +263,7 @@ export default function App() {
                 {[
                   ['filter', filterOn ? 'Filter · on' : 'Filter'],
                   ['watchlist', saved.enabled ? `Watchlist · ${saved.watchlist.length}` : 'Watchlist'],
+                  ['alerts', alerts.unread > 0 ? `Alerts · ${alerts.unread} new` : 'Alerts'],
                 ].map(([id, label]) => (
                   <button
                     key={id}
@@ -259,7 +271,11 @@ export default function App() {
                     aria-expanded={sidePanel === id}
                     onClick={() => setSidePanel((p) => (p === id ? null : id))}
                     className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                      sidePanel === id ? 'bg-white text-gray-900' : id === 'filter' && filterOn ? 'bg-sky-600 hover:bg-sky-500' : 'bg-white/10 hover:bg-white/20'
+                      sidePanel === id
+                        ? 'bg-white text-gray-900'
+                        : (id === 'filter' && filterOn) || (id === 'alerts' && alerts.unread > 0)
+                          ? 'bg-sky-600 hover:bg-sky-500'
+                          : 'bg-white/10 hover:bg-white/20'
                     }`}
                   >
                     {label}
@@ -283,7 +299,16 @@ export default function App() {
           </div>
           {sidePanel && (
             <div className="pointer-events-none">
-              {sidePanel === 'filter' ? (
+              {sidePanel === 'alerts' ? (
+                <AlertsPanel
+                  alerts={alerts}
+                  saved={saved}
+                  signInAvailable={signInAvailable}
+                  target={alertTarget}
+                  onFindAircraft={findAircraft}
+                  onClose={() => setSidePanel(null)}
+                />
+              ) : sidePanel === 'filter' ? (
                 <FilterPanel
                   filter={filter}
                   onChange={setFilter}
@@ -352,10 +377,27 @@ export default function App() {
             ageMs={selected ? store.ageMs(selected) : null}
             stale={selected ? store.isStale(selectedId) : false}
             watch={toggleWatch('aircraft', selectedId, selected?.callsign ?? selectedInfo?.details?.registration)}
+            onAlert={
+              alerts.enabled
+                ? () => {
+                    setAlertTarget({ icao24: selectedId, label: selected?.callsign ?? selectedInfo?.details?.registration ?? null })
+                    setSidePanel('alerts')
+                  }
+                : undefined
+            }
             onClose={() => setSelectedId(null)}
           />
         </div>
       )}
+
+      <AlertToasts
+        toasts={toasts}
+        onDismiss={dismissToast}
+        onOpen={(e) => {
+          dismissToast(e.id)
+          findAircraft({ ref: e.icao24, label: null })
+        }}
+      />
 
       {aboutOpen && (
         <AboutDialog

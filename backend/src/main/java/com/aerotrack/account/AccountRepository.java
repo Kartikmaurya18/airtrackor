@@ -1,6 +1,7 @@
 package com.aerotrack.account;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +16,11 @@ import java.util.Optional;
 public class AccountRepository {
 
     private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
 
-    public AccountRepository(JdbcClient jdbc) {
+    public AccountRepository(JdbcClient jdbc, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
+        this.events = events;
     }
 
     /** Creates the account on first sign-in; afterwards refreshes e-mail, name and last sign-in time. */
@@ -45,7 +48,9 @@ public class AccountRepository {
     public boolean delete(long id) {
         jdbc.sql("DELETE FROM spring_session WHERE principal_name = ?")
                 .param(CurrentAccount.principalName(id)).update();
-        return jdbc.sql("DELETE FROM app_user WHERE id = ?").param(id).update() > 0;
+        boolean deleted = jdbc.sql("DELETE FROM app_user WHERE id = ?").param(id).update() > 0;
+        events.publishEvent(new AccountDeleted(id));
+        return deleted;
     }
 
     private static Account account(ResultSet rs, int n) throws SQLException {

@@ -41,6 +41,13 @@ public class ApiExceptionHandler {
         return pd;
     }
 
+    @ExceptionHandler(LimitReachedException.class)
+    public ProblemDetail limit(LimitReachedException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        pd.setTitle("Limit reached");
+        return pd;
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail notFound(NotFoundException e) {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
