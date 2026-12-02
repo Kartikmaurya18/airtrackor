@@ -63,7 +63,7 @@ function DesktopNotifications() {
  * Alerts: what fired recently, the user's alert rules, and a form to add one. `target` preselects an aircraft
  * (opened from the aircraft panel). Choices: aircraft on the watchlist plus the target.
  */
-export default function AlertsPanel({ alerts, saved, account, signInAvailable, target, onFindAircraft, onClose }) {
+export default function AlertsPanel({ alerts, saved, account, signInAvailable, synthetic, target, onFindAircraft, onClose }) {
   const aircraftChoices = [
     ...(target && !saved.watchlist.some((w) => w.kind === 'aircraft' && w.ref === target.icao24)
       ? [{ ref: target.icao24, label: target.label }]
@@ -166,6 +166,12 @@ export default function AlertsPanel({ alerts, saved, account, signInAvailable, t
 
       <section className="px-3 py-3">
         <p className="mb-1.5 font-medium text-gray-900">New alert</p>
+        {synthetic && (
+          <p className="mb-2 rounded bg-violet-50 px-2 py-1 text-[11px] text-violet-900">
+            Demo traffic: aircraft wait on the ground at Mumbai's runway (zoom in near BOM) and take off about every
+            minute or two. Open one, press <b>🔔 Alert</b>, choose <b>Takes off</b> and watch it fire.
+          </p>
+        )}
         {aircraftChoices.length === 0 ? (
           <p className="text-gray-500">
             Add an aircraft to your watchlist first (open it and press <b>☆ Watch</b>), or open an aircraft and press{' '}

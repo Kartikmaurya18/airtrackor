@@ -13,6 +13,10 @@ import java.util.Random;
  * Simulated airport traffic so the airport-status feature can be shown and tested without real data: arrivals
  * flying a 3 degree approach to one runway, some going around, aircraft holding in racetrack patterns, and
  * departures. Every aircraft is synthetic (F2xxxx addresses, SIM callsigns), like the rest of the simulator.
+ *
+ * <p>Departures wait in plain sight at the runway's holding point (on the ground, not moving) and take off one
+ * after another, about every {@link #DEPARTURE_GAP_S} seconds, so a user can pick a waiting aircraft, ask for a
+ * take-off alert and see it fire within a minute or two.
  */
 final class AirportScenario {
 
@@ -20,14 +24,23 @@ final class AirportScenario {
 
     private static final double TURN_RATE = 3.0;        // degrees per second (standard rate)
     private static final double GLIDE_FT_PER_NM = 318;  // 3 degree glide path
+    private static final double DEPARTURE_GAP_S = 75;   // between the first departures' take-offs
+    private static final int WAIT_MIN_S = 40;           // a new departure waits at least this long at the runway
+    private static final double HOLDING_POINT_NM = 0.2; // behind the threshold, on the extended centreline
+    private static final double QUEUE_SPACING_NM = 0.2;  // between waiting aircraft, queued behind the holding point
+    private static final double DESPAWN_NM = 24;        // departures leave the picture this far out
 
     private final AeroTrackProperties.Scenario cfg;
     private final Random random;
     private final double[] faf;      // final approach fix, 10 nm out on the extended centreline
     private final double[] holdFix;  // 18 nm north-east of the airport
+    private final double[] holdingPoint; // where departures wait for take-off
+    private final double queueBearing;   // the queue extends from the holding point in this direction
     private final double holdInbound;
     private final List<Sim> sims = new ArrayList<>();
     private int nextId;
+    private double elapsed;        // simulated seconds since the start
+    private double lastSlot;       // when the most recently scheduled departure takes off
 
     private final class Sim {
         final String icao24;
@@ -60,6 +73,8 @@ final class AirportScenario {
         double reciprocal = Geo.normalizeDeg(cfg.runwayHeadingDeg() + 180);
         this.faf = Geo.destination(cfg.thresholdLat(), cfg.thresholdLon(), reciprocal, 10);
         this.holdFix = Geo.destination(cfg.airportLat(), cfg.airportLon(), 45, 18);
+        this.holdingPoint = Geo.destination(cfg.thresholdLat(), cfg.thresholdLon(), reciprocal, HOLDING_POINT_NM);
+        this.queueBearing = reciprocal;
         this.holdInbound = Geo.bearingDeg(holdFix[0], holdFix[1], cfg.airportLat(), cfg.airportLon());
         for (int i = 0; i < cfg.arrivals(); i++) {
             sims.add(newArrival(i / (double) Math.max(1, cfg.arrivals())));
@@ -69,9 +84,11 @@ final class AirportScenario {
         }
         for (int i = 0; i < cfg.departures(); i++) {
             Sim s = newDeparture();
-            s.timer = -i * 90.0; // stagger take-offs
+            lastSlot = 20 + i * DEPARTURE_GAP_S; // first take-off after 20 s, then one every 75 s
+            s.timer = -lastSlot;
             sims.add(s);
         }
+        arrangeQueue();
     }
 
     // ---------- spawning ----------
@@ -106,20 +123,33 @@ final class AirportScenario {
         return s;
     }
 
+    /**
+     * A departure that takes off in the next free take-off slot: one {@link #DEPARTURE_GAP_S} after the previous
+     * one (and not before it has waited {@link #WAIT_MIN_S} at the runway), so take-offs stay evenly spread
+     * instead of coming in bursts.
+     */
+    private Sim newScheduledDeparture() {
+        Sim s = newDeparture();
+        lastSlot = Math.max(lastSlot + DEPARTURE_GAP_S, elapsed + WAIT_MIN_S);
+        s.timer = -(lastSlot - elapsed);
+        return s;
+    }
+
     private Sim newDeparture() {
         Sim s = new Sim();
-        s.lat = cfg.thresholdLat();
-        s.lon = cfg.thresholdLon();
+        s.lat = holdingPoint[0];
+        s.lon = holdingPoint[1];
         s.track = cfg.runwayHeadingDeg();
         s.speed = 0;
         s.alt = cfg.elevationFt();
-        s.phase = Phase.ROLL;
+        s.phase = Phase.ROLL; // timer < 0: waiting at the holding point, on the ground
         return s;
     }
 
     // ---------- movement ----------
 
     void advance(double dt) {
+        elapsed += dt;
         List<Sim> replace = new ArrayList<>();
         for (Sim s : List.copyOf(sims)) { // phases may remove their aircraft from `sims`
             s.timer += dt;
@@ -134,6 +164,18 @@ final class AirportScenario {
             }
         }
         sims.addAll(replace);
+        arrangeQueue();
+    }
+
+    /** Waiting departures stand in a line behind the holding point, the next to take off at the front. */
+    private void arrangeQueue() {
+        List<Sim> waiting = sims.stream().filter(s -> s.phase == Phase.ROLL && s.timer < 0)
+                .sorted((a, b) -> Double.compare(b.timer, a.timer)).toList(); // timer closest to 0 first
+        for (int i = 0; i < waiting.size(); i++) {
+            double[] p = Geo.destination(holdingPoint[0], holdingPoint[1], queueBearing, i * QUEUE_SPACING_NM);
+            waiting.get(i).lat = p[0];
+            waiting.get(i).lon = p[1];
+        }
     }
 
     private void toFinal(Sim s, double dt) {
@@ -239,11 +281,9 @@ final class AirportScenario {
             turnTowards(s, (cfg.runwayHeadingDeg() + 60) % 360, dt);
         }
         move(s, dt);
-        if (Geo.distanceNm(s.lat, s.lon, cfg.airportLat(), cfg.airportLon()) > 45) {
+        if (Geo.distanceNm(s.lat, s.lon, cfg.airportLat(), cfg.airportLon()) > DESPAWN_NM) {
             sims.remove(s);
-            Sim next = newDeparture();
-            next.timer = -random.nextInt(60);
-            replace.add(next);
+            replace.add(newScheduledDeparture()); // a new aircraft arrives at the holding point
         }
     }
 
@@ -272,9 +312,6 @@ final class AirportScenario {
     List<PositionReport> reports(Instant now) {
         List<PositionReport> out = new ArrayList<>(sims.size());
         for (Sim s : sims) {
-            if (s.phase == Phase.ROLL && s.timer < 0) {
-                continue; // not yet at the runway
-            }
             boolean ground = s.phase == Phase.LANDED || s.phase == Phase.ROLL;
             Instant t = now.minusMillis(random.nextInt(1_500));
             out.add(new PositionReport(s.icao24, s.callsign, "SIM-" + s.icao24.substring(2).toUpperCase(), s.type,

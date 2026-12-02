@@ -305,6 +305,7 @@ export default function App() {
                   saved={saved}
                   account={account}
                   signInAvailable={signInAvailable}
+                  synthetic={!!synthetic}
                   target={alertTarget}
                   onFindAircraft={findAircraft}
                   onClose={() => setSidePanel(null)}

@@ -48,7 +48,7 @@ results are in [performance.md](performance.md).
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
 | Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
 | Version 1 | Airport pages | 🟡 Airport panel with live aircraft and status; no separate shareable pages |
-| Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); in-app alerts ✅ (D-028); e-mail alerts ✅ (D-029, needs an SMTP account) |
+| Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); in-app alerts ✅ (D-028); e-mail alerts ✅ (D-029, needs an SMTP account); demo take-off queue ✅ (D-030) |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |
 | Later | Schedules and flight status | ❌ 👤 needs a licensed source (routes only, from community data) |
 | Later | Weather layers | 🟡 Airport weather (METAR) in the status panel; no map layer |

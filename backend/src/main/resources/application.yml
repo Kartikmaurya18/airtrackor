@@ -86,7 +86,7 @@ aerotrack:
       runway-heading-deg: 269
       arrivals: 6
       holding: 4
-      departures: 3
+      departures: 6      # waiting at the runway one by one: a take-off about every 75 s at first
       go-around-rate: 0.1
 
   adsbfi:

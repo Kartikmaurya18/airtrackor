@@ -29,6 +29,8 @@ test('alerts: create from an aircraft, airport alert, pop-up for a new alert, de
   await page.getByRole('button', { name: '🔔 Alert' }).click()
   const panel = page.getByRole('complementary', { name: 'Alerts' })
   await expect(panel.getByLabel('Aircraft')).toHaveValue(icao24)
+  // Demo traffic says where to find aircraft that are about to take off.
+  await expect(panel.getByText('Demo traffic: aircraft wait on the ground')).toBeVisible()
 
   await panel.getByLabel('Event').selectOption('landing')
   await panel.getByRole('button', { name: 'Create alert' }).click()

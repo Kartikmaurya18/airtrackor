@@ -386,3 +386,18 @@ Delhi; password off, simulated.
 - **Tested against a real SMTP server** (GreenMail inside the tests): opt-in rules, the e-mail itself, headers,
   link, tampered links, another account's token, one-click POST, no e-mail without opt-in or after unsubscribing.
   Not tested: delivery through Gmail or Brevo and inbox placement; that needs your credentials.
+
+### D-030 Visible take-off queue in the simulation (Week 9)
+- **Why:** take-off alerts (D-028) need an aircraft that is about to take off. In the simulated Mumbai traffic the
+  departures used to wait out of sight and then came in bursts: after the first three there was a gap of several
+  minutes, and nothing a user could find and pick.
+- **Now:** six departures (`aerotrack.synthetic.scenario.departures: 6`) stand in a line on the ground behind
+  runway 27's holding point (0.2 nm apart, speed 0, SIM callsigns) and take off one after another in fixed slots,
+  one every 75 s, the first after 20 s. Each aircraft leaves the picture 24 nm out and a new one joins the end of
+  the queue in the next free slot, so the rhythm never breaks (tested over 30 minutes: 24 take-offs, never more
+  than 100 s apart; the queue leaves in order).
+- **For users:** the Alerts panel, in demo mode only, says where to look (zoom in near BOM), and a take-off alert
+  on a waiting aircraft fires within about 1 to 7 minutes depending on its place in the queue. Checked live: alerts
+  on all six fired, 75 s apart. The airport status page counts more movements than before (up to about 12
+  departures in 15 minutes), still all simulated.
+- Only the simulator changed; the alert engine and real-data paths are untouched.
