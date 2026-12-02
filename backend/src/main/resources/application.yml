@@ -35,6 +35,9 @@ server:
         max-age: 30d
 
 management:
+  health:
+    mail:
+      enabled: false   # a mail-server outage must not make the site look unhealthy
   endpoints:
     web:
       exposure:
@@ -120,6 +123,13 @@ aerotrack:
   # set (docs/deploy-render.md, "Sign-in with Google"); dev-login is a local test login, refused on servers.
   accounts:
     enabled: false
+  # Week 8: e-mail alerts. They are offered only when an SMTP server is configured through Spring's own settings
+  # (SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD; docs/deploy-render.md).
+  mail:
+    from: ${AEROTRACK_MAIL_FROM:}                  # sender address; must be allowed by your SMTP provider
+    public-url: ${AEROTRACK_PUBLIC_URL:}           # the site's address, for links in e-mails
+    unsubscribe-secret: ${AEROTRACK_MAIL_SECRET:}  # signs the unsubscribe links; 32+ random characters
+    daily-limit: 20                                # e-mails per account per day (alerts still show in the app)
   auth:
     google-client-id: ${AEROTRACK_GOOGLE_CLIENT_ID:}
     google-client-secret: ${AEROTRACK_GOOGLE_CLIENT_SECRET:}

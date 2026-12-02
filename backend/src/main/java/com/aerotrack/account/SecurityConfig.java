@@ -36,7 +36,7 @@ public class SecurityConfig {
     SecurityFilterChain webSecurity(HttpSecurity http, AuthProperties auth,
                                     ObjectProvider<AccountRepository> accounts) throws Exception {
         http.authorizeHttpRequests(a -> a.anyRequest().permitAll())
-                .csrf(c -> c.spa())
+                .csrf(c -> c.spa().ignoringRequestMatchers("/api/v1/unsubscribe"))
                 .requestCache(r -> r.disable())
                 .formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable())
@@ -57,8 +57,8 @@ public class SecurityConfig {
                     .redirectionEndpoint(e -> e.baseUri("/api/v1/auth/oauth2/code/*"))
                     .successHandler((request, response, authentication) -> {
                         OidcUser user = (OidcUser) ((OAuth2AuthenticationToken) authentication).getPrincipal();
-                        Account account = repo.signIn("google", user.getSubject(), user.getEmail(),
-                                user.getFullName());
+                        String email = Boolean.TRUE.equals(user.getEmailVerified()) ? user.getEmail() : null;
+                        Account account = repo.signIn("google", user.getSubject(), email, user.getFullName());
                         CurrentAccount.signIn(request, account);
                         response.sendRedirect("/?signedIn=1");
                     })

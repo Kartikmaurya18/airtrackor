@@ -68,7 +68,7 @@ export default function AccountMenu({ account }) {
               key={o.id}
               type="button"
               disabled={busy}
-              onClick={() => act(() => sendJson('POST', o.url, { name: 'Test user' }))}
+              onClick={() => act(() => sendJson('POST', o.url, { name: 'Test user', email: 'test.user@example.test' }))}
               className="rounded bg-white/10 px-2 py-0.5 text-left text-[11px] hover:bg-white/20"
             >
               {o.label}

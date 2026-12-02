@@ -111,6 +111,46 @@ nobody is signed out when Render sleeps or redeploys.
 A **Sign in with Google** button then appears under the title. Account menu: sign out, delete account (deletes the
 account and its sessions at once). If you use another address (own domain), add it to both lists in step 4.
 
+## E-mail alerts
+
+Alerts always show inside the app. This optional step also lets people turn on **e-mail alerts** (a switch in the
+Alerts panel, off until they choose it). It needs an SMTP server to send through. Two free ways, no card:
+
+**Option A: Gmail (simplest, for you and a few friends).** Turn on 2-step verification for the Gmail account, then
+create an *app password* (Google Account, Security, 2-Step Verification, App passwords). Use these settings:
+
+| Render environment variable | Value |
+| --- | --- |
+| `SPRING_MAIL_HOST` | `smtp.gmail.com` |
+| `SPRING_MAIL_PORT` | `587` |
+| `SPRING_MAIL_USERNAME` | the Gmail address |
+| `SPRING_MAIL_PASSWORD` | the app password (not your normal password) |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `true` |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `true` |
+| `AEROTRACK_MAIL_FROM` | the same Gmail address |
+
+**Option B: Brevo (free: 300 e-mails a day, for a public launch).** Sign up at brevo.com, add and verify your sender
+address (Senders), then open SMTP & API and create an SMTP key. Host `smtp-relay.brevo.com`, port `587`, the
+username shown on that page and the SMTP key as password. For good delivery to inboxes (not spam) send from an
+address on your own domain, with the SPF and DKIM records Brevo shows you; a free Gmail sender works for testing
+but is often filtered.
+
+Both options also need these two values:
+
+| Render environment variable | Value |
+| --- | --- |
+| `AEROTRACK_PUBLIC_URL` | the site address, e.g. `https://aerotrack-xv23.onrender.com` (used for links in e-mails) |
+| `AEROTRACK_MAIL_SECRET` | a long random secret that signs the unsubscribe links. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and keep it private |
+
+Save and let Render redeploy. The server refuses to start if the SMTP host is set but the sender, an `https://`
+site address or a secret of 32+ characters is missing, so a half-set-up mail can never go live. To check it: open
+the Alerts panel, tick **Also e-mail me my alerts**, create an alert, and wait for it to fire.
+
+Good to know: every e-mail has an unsubscribe link (also the one-click header mail apps show). At most 20 e-mails
+per account per day are sent; alerts beyond that still show in the app. While the site password is on, the
+unsubscribe link asks for the site password first, as everything else does. Accounts only get e-mail at the address
+Google has verified.
+
 ## Private live mode (real aircraft, only you)
 
 Shows real aircraft from adsb.fi instead of simulated ones. adsb.fi's data is for **personal, non-commercial use

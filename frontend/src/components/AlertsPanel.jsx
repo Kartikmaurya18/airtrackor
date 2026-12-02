@@ -1,10 +1,46 @@
 import { useEffect, useState } from 'react'
 import { KIND_LABEL, describeRule } from '../lib/alerts.js'
+import { sendJson } from '../lib/api.js'
 
 const input = 'w-full rounded border border-gray-300 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none'
 
 const when = (iso) =>
   new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/**
+ * "Also e-mail me my alerts". Shown when the server can send e-mail. Off until the user turns it on; every e-mail
+ * has an unsubscribe link.
+ */
+function EmailAlerts({ account }) {
+  const me = account?.me
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  if (!me?.emailAlertsAvailable || !me.user) return null
+  const email = me.user.email
+  async function change(enabled) {
+    setBusy(true)
+    setError(null)
+    const res = await sendJson('PUT', '/api/v1/me/email-alerts', { enabled })
+    setBusy(false)
+    if (!res.ok) {
+      setError(res.data?.detail ?? 'Could not change this. Please try again.')
+      return
+    }
+    account.refresh()
+  }
+  return (
+    <div>
+      <label className={`flex items-center gap-2 ${email ? '' : 'text-gray-400'}`}>
+        <input type="checkbox" disabled={busy || !email} checked={me.user.emailAlerts} onChange={(e) => change(e.target.checked)} />
+        Also e-mail me my alerts
+      </label>
+      <p className="mt-0.5 text-[11px] text-gray-400">
+        {email ? `Sent to ${email}. At most 20 a day; every e-mail has an unsubscribe link.` : 'Your account has no verified e-mail address.'}
+      </p>
+      {error && <p className="mt-0.5 text-red-700">{error}</p>}
+    </div>
+  )
+}
 
 function DesktopNotifications() {
   const supported = typeof Notification !== 'undefined'
@@ -27,7 +63,7 @@ function DesktopNotifications() {
  * Alerts: what fired recently, the user's alert rules, and a form to add one. `target` preselects an aircraft
  * (opened from the aircraft panel). Choices: aircraft on the watchlist plus the target.
  */
-export default function AlertsPanel({ alerts, saved, signInAvailable, target, onFindAircraft, onClose }) {
+export default function AlertsPanel({ alerts, saved, account, signInAvailable, target, onFindAircraft, onClose }) {
   const aircraftChoices = [
     ...(target && !saved.watchlist.some((w) => w.kind === 'aircraft' && w.ref === target.icao24)
       ? [{ ref: target.icao24, label: target.label }]
@@ -200,6 +236,7 @@ export default function AlertsPanel({ alerts, saved, signInAvailable, target, on
         )}
         {message && <p className="mt-1.5 text-red-700">{message}</p>}
         <div className="mt-3 space-y-1 border-t border-gray-100 pt-2">
+          <EmailAlerts account={account} />
           <DesktopNotifications />
           <p className="text-[11px] text-gray-400">
             Alerts are checked on the server every few seconds while it is running. On the free plan the server sleeps

@@ -366,3 +366,23 @@ Delhi; password off, simulated.
 - **Limits, stated in the app:** checks run only while the server runs. On Render's free plan the server sleeps
   after 15 minutes without visitors, so alerts are not checked while nobody has the site open. One server
   instance only (rules and state are in process); a second instance would need shared state (HLD section 7).
+
+### D-029 E-mail alerts (Week 8)
+- **Opt-in per account** (`app_user.email_alerts`, Flyway V8, off by default), switched in the Alerts panel. Only
+  offered when the server has an SMTP host (Spring's `spring.mail.*`), a sender, an https site address and a
+  secret. A Google e-mail address is stored only when Google marks it verified; mail goes only to that address.
+- **Any SMTP provider, no vendor lock-in** (Gmail app password for a first test, Brevo or another provider for a
+  launch) instead of a provider-specific API.
+- **Never blocks the alert checks:** `AlertMailer` queues the e-mail to its own thread (queue of 200); the
+  account is looked up there, at most 20 e-mails per account per day (UTC); failures are logged and the alert
+  still shows in the app.
+- **Unsubscribe done properly:** every e-mail carries a link signed with HMAC-SHA256 (`UnsubscribeToken`: the
+  account id, signed with `aerotrack.mail.unsubscribe-secret`) that turns e-mail off without signing in, plus
+  `List-Unsubscribe` and one-click `List-Unsubscribe-Post` headers (the POST is the only CSRF exemption). Tokens
+  work only for their own account and secret. Subject lines have no line breaks (labels are user-chosen).
+- **Safe on a server:** `ProductionGuard.checkMail` refuses to start when an SMTP host is set without sender,
+  https site address and a 32+ character secret. The mail health check is off so a mail outage never makes the
+  site look unhealthy.
+- **Tested against a real SMTP server** (GreenMail inside the tests): opt-in rules, the e-mail itself, headers,
+  link, tampered links, another account's token, one-click POST, no e-mail without opt-in or after unsubscribing.
+  Not tested: delivery through Gmail or Brevo and inbox placement; that needs your credentials.

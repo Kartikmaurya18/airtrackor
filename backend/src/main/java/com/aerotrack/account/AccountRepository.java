@@ -30,7 +30,7 @@ public class AccountRepository {
                         VALUES (:provider, :subject, :email, :name)
                         ON CONFLICT (provider, subject) DO UPDATE
                             SET email = excluded.email, display_name = excluded.display_name, last_login_at = now()
-                        RETURNING id, provider, subject, email, display_name, created_at, last_login_at""")
+                        RETURNING id, provider, subject, email, display_name, created_at, last_login_at, email_alerts""")
                 .param("provider", provider).param("subject", subject).param("email", email)
                 .param("name", displayName)
                 .query(AccountRepository::account).single();
@@ -38,9 +38,14 @@ public class AccountRepository {
 
     public Optional<Account> find(long id) {
         return jdbc.sql("""
-                        SELECT id, provider, subject, email, display_name, created_at, last_login_at
+                        SELECT id, provider, subject, email, display_name, created_at, last_login_at, email_alerts
                         FROM app_user WHERE id = ?""")
                 .param(id).query(AccountRepository::account).optional();
+    }
+
+    /** Turns e-mail alerts on or off. Returns false if the account does not exist. */
+    public boolean setEmailAlerts(long id, boolean enabled) {
+        return jdbc.sql("UPDATE app_user SET email_alerts = ? WHERE id = ?").param(enabled).param(id).update() > 0;
     }
 
     /** Deletes the account and ends all of its sessions. Returns false if it did not exist. */
@@ -56,6 +61,7 @@ public class AccountRepository {
     private static Account account(ResultSet rs, int n) throws SQLException {
         return new Account(rs.getLong("id"), rs.getString("provider"), rs.getString("subject"),
                 rs.getString("email"), rs.getString("display_name"),
-                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("last_login_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("last_login_at").toInstant(),
+                rs.getBoolean("email_alerts"));
     }
 }

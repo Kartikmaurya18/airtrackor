@@ -2,8 +2,10 @@ package com.aerotrack.alert;
 
 import com.aerotrack.account.AccountDeleted;
 import com.aerotrack.config.AeroTrackProperties;
+import com.aerotrack.mail.AlertMailer;
 import com.aerotrack.state.StateStore;
 import org.slf4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.event.EventListener;
@@ -39,12 +41,15 @@ public class AlertEngine {
     private final StateStore store;
     private final Clock clock;
     private final AlertDetector detector;
+    private final ObjectProvider<AlertMailer> mailer;
 
     private final Map<Long, AlertRule> rules = new ConcurrentHashMap<>();
     private final Map<Long, Long> latestEventId = new ConcurrentHashMap<>();
     private volatile boolean loaded;
 
-    public AlertEngine(AlertRepository repo, StateStore store, AeroTrackProperties props, Clock clock) {
+    public AlertEngine(AlertRepository repo, StateStore store, AeroTrackProperties props, Clock clock,
+                       ObjectProvider<AlertMailer> mailer) {
+        this.mailer = mailer;
         this.repo = repo;
         this.store = store;
         this.clock = clock;
@@ -69,6 +74,7 @@ public class AlertEngine {
                 try {
                     long id = repo.recordEvent(f.rule(), f.message(), f.lat(), f.lon(), now);
                     latestEventId.merge(f.rule().userId(), id, Math::max);
+                    mailer.ifAvailable(m -> m.alertFired(f.rule().userId(), f.message(), now));
                 } catch (DataIntegrityViolationException gone) {
                     rules.remove(f.rule().id()); // deleted meanwhile (rule or account)
                 } catch (DataAccessException e) {

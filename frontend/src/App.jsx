@@ -303,6 +303,7 @@ export default function App() {
                 <AlertsPanel
                   alerts={alerts}
                   saved={saved}
+                  account={account}
                   signInAvailable={signInAvailable}
                   target={alertTarget}
                   onFindAircraft={findAircraft}

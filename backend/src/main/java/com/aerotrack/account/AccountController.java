@@ -3,6 +3,7 @@ package com.aerotrack.account;
 import com.aerotrack.api.FeatureDisabledException;
 import com.aerotrack.api.NotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import com.aerotrack.mail.AlertMailer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,10 +25,13 @@ public class AccountController {
 
     private final ObjectProvider<AccountRepository> accounts;
     private final AuthProperties auth;
+    private final ObjectProvider<AlertMailer> mailer;
 
-    public AccountController(ObjectProvider<AccountRepository> accounts, AuthProperties auth) {
+    public AccountController(ObjectProvider<AccountRepository> accounts, AuthProperties auth,
+                             ObjectProvider<AlertMailer> mailer) {
         this.accounts = accounts;
         this.auth = auth;
+        this.mailer = mailer;
     }
 
     /**
@@ -41,7 +45,7 @@ public class AccountController {
         }
         AccountRepository repo = accounts.getIfAvailable();
         if (repo == null) {
-            return new Me(false, List.of(), null);
+            return new Me(false, List.of(), null, false);
         }
         List<SignInOption> options = new ArrayList<>();
         if (auth.googleConfigured()) {
@@ -58,7 +62,8 @@ public class AccountController {
                 CurrentAccount.signOut(request); // the account was deleted from another session
             }
         }
-        return new Me(true, options, user);
+        AlertMailer m = mailer.getIfAvailable();
+        return new Me(true, options, user, m != null && m.available());
     }
 
     /** Local test login (aerotrack.auth.dev-login=true; servers refuse to start with it). */
@@ -71,7 +76,8 @@ public class AccountController {
         if (name.length() > 64) {
             throw new IllegalArgumentException("name must be at most 64 characters");
         }
-        Account account = repo().signIn("dev", name.toLowerCase(Locale.ROOT), null, name);
+        String email = body == null || body.email() == null || body.email().isBlank() ? null : body.email().trim();
+        Account account = repo().signIn("dev", name.toLowerCase(Locale.ROOT), email, name);
         CurrentAccount.signIn(request, account);
         return User.of(account);
     }
@@ -96,18 +102,19 @@ public class AccountController {
         return repo;
     }
 
-    public record Me(boolean accountsAvailable, List<SignInOption> signIn, User user) {
+    /** emailAlertsAvailable: the server can send alert e-mails (the user turns them on in the Alerts panel). */
+    public record Me(boolean accountsAvailable, List<SignInOption> signIn, User user, boolean emailAlertsAvailable) {
     }
 
     public record SignInOption(String id, String label, String url) {
     }
 
-    public record User(long id, String name, String email, String provider, Instant memberSince) {
+    public record User(long id, String name, String email, String provider, Instant memberSince, boolean emailAlerts) {
         static User of(Account a) {
-            return new User(a.id(), a.displayName(), a.email(), a.provider(), a.createdAt());
+            return new User(a.id(), a.displayName(), a.email(), a.provider(), a.createdAt(), a.emailAlerts());
         }
     }
 
-    public record DevLogin(String name) {
+    public record DevLogin(String name, String email) {
     }
 }

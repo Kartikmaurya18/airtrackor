@@ -119,6 +119,8 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 | `GET/POST /api/v1/me/filters`, `DELETE /api/v1/me/filters/{id}` | Saved map filters of the signed-in user |
 | `GET/POST /api/v1/me/watchlist`, `DELETE /api/v1/me/watchlist/{id}` | Watched aircraft and airports of the signed-in user |
 | `GET/POST /api/v1/me/alerts`, `DELETE /api/v1/me/alerts/{id}` | Alert rules of the signed-in user |
+| `PUT /api/v1/me/email-alerts` | Turn e-mail alerts on or off (needs mail set up on the server) |
+| `GET/POST /api/v1/unsubscribe?u=&t=` | Signed unsubscribe link from alert e-mails (no sign-in needed) |
 | `GET /api/v1/me/alerts/events?after=`, `POST /api/v1/me/alerts/events/read` | Fired alerts (polled by the app) and read marks |
 | `GET /api/v1/health` | App and feed health (status, last success, data age) |
 | `WS /ws/aircraft` | Live stream; see [docs/websocket-protocol.md](docs/websocket-protocol.md) |

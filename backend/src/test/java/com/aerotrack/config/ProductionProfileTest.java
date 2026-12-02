@@ -71,4 +71,25 @@ class ProductionProfileTest {
         assertThatThrownBy(() -> ProductionGuard.checkAuth(new com.aerotrack.account.AuthProperties(null, null, true)))
                 .hasMessageContaining("dev-login");
     }
+
+    @Test
+    void guardRequiresSafeMailSettingsWhenAnSmtpServerIsConfigured() {
+        String secret = "0123456789abcdef0123456789abcdef";
+        // No SMTP server: e-mail alerts are simply off, nothing to check.
+        ProductionGuard.checkMail(null, new com.aerotrack.mail.MailProperties("", "", "", 20));
+        ProductionGuard.checkMail("", new com.aerotrack.mail.MailProperties("", "", "", 20));
+        // Complete and safe.
+        ProductionGuard.checkMail("smtp.example.com",
+                new com.aerotrack.mail.MailProperties("a@example.com", "https://site.example.com/", secret, 20));
+        // Missing pieces, plain http and a short secret are refused.
+        assertThatThrownBy(() -> ProductionGuard.checkMail("smtp.example.com",
+                new com.aerotrack.mail.MailProperties("a@example.com", "", secret, 20)))
+                .hasMessageContaining("must be set too");
+        assertThatThrownBy(() -> ProductionGuard.checkMail("smtp.example.com",
+                new com.aerotrack.mail.MailProperties("a@example.com", "http://site.example.com", secret, 20)))
+                .hasMessageContaining("https://");
+        assertThatThrownBy(() -> ProductionGuard.checkMail("smtp.example.com",
+                new com.aerotrack.mail.MailProperties("a@example.com", "https://site.example.com", "short", 20)))
+                .hasMessageContaining("32 characters");
+    }
 }
