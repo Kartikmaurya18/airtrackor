@@ -1,0 +1,56 @@
+# Alert rules. Each one has a matching section in docs/runbook.md. Prometheus shows them at /alerts; to be
+# notified, connect an Alertmanager or an outside uptime monitor (runbook, "Getting notified").
+groups:
+  - name: aerotrack
+    rules:
+      - alert: BackendDown
+        expr: up{job="aerotrack"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "The backend is not answering", runbook: "Backend down" }
+
+      - alert: FeedDelayed
+        expr: aerotrack_feed_delayed == 1
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "No aircraft data for more than 5 minutes", runbook: "Feed delayed" }
+
+      - alert: NoAircraft
+        expr: aerotrack_aircraft_active == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "No aircraft tracked for 10 minutes", runbook: "Feed delayed" }
+
+      - alert: HistoryBeingLost
+        expr: increase(aerotrack_history_rows_lost_total[10m]) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Positions are not being stored", runbook: "Database down or full" }
+
+      - alert: ServerErrors
+        expr: >
+          sum(rate(http_server_requests_seconds_count{job="aerotrack",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_server_requests_seconds_count{job="aerotrack"}[5m])), 0.001) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of requests fail", runbook: "Server errors" }
+
+      - alert: ManyRateLimited
+        expr: sum(rate(aerotrack_api_rate_limited_total[5m])) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Many requests are being rate limited", runbook: "Abuse or heavy traffic" }
+
+      - alert: EmailFailing
+        expr: increase(aerotrack_mail_sent_total{result="failed"}[30m]) > 3
+        for: 1m
+        labels: { severity: warning }
+        annotations: { summary: "Alert e-mails are failing", runbook: "E-mail alerts failing" }
+
+      - alert: MemoryHigh
+        expr: >
+          sum(jvm_memory_used_bytes{job="aerotrack",area="heap"})
+          / sum(jvm_memory_max_bytes{job="aerotrack",area="heap"} > 0) > 0.9
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Java heap above 90%", runbook: "Memory high" }

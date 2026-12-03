@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "AEROTRACK_PUBLIC_ORIGINS=https://aerotrack.example.test",
         "AEROTRACK_RATE_LIMIT_BURST=3",
+        "management.prometheus.metrics.export.enabled=true",   // tests switch exporters off by default
         "aerotrack.ingest.enabled=false",
 })
 class ProductionProfileTest {
@@ -46,9 +48,14 @@ class ProductionProfileTest {
     }
 
     @Test
-    void onlyHealthIsExposedFromActuator() throws Exception {
+    void onlyHealthAndPrometheusAreExposedFromActuator() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
-        mvc.perform(get("/actuator/metrics")).andExpect(status().isNotFound());
+        // For the monitoring stack inside the server's network; the web server does not route /actuator.
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("aerotrack_feed_delayed")));
+        for (String hidden : new String[]{"metrics", "env", "info", "heapdump", "loggers", "beans"}) {
+            mvc.perform(get("/actuator/" + hidden)).andExpect(status().isNotFound());
+        }
     }
 
     @Test

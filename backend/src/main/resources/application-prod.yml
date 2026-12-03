@@ -15,7 +15,9 @@ management:
   endpoints:
     web:
       exposure:
-        include: health      # metrics stay private; the proxy does not route /actuator at all
+        # The web server never routes /actuator, so these are reachable only inside the server's own network
+        # (Prometheus scrapes backend:8081/actuator/prometheus; docs/runbook.md).
+        include: health,prometheus
   endpoint:
     health:
       probes:
@@ -35,6 +37,9 @@ aerotrack:
     allowed-origins: ${AEROTRACK_PUBLIC_ORIGINS}   # comma-separated, e.g. https://aerotrack.example.in
     max-sessions: ${AEROTRACK_MAX_SESSIONS:500}
     max-sessions-per-ip: ${AEROTRACK_MAX_SESSIONS_PER_IP:10}
+
+  accounts:
+    max-users: ${AEROTRACK_MAX_USERS:2000}
 
   rate-limit:
     enabled: true

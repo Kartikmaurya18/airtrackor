@@ -29,6 +29,9 @@
 
 	# Backend: REST and the live WebSocket. /actuator is deliberately not routed.
 	handle /api/* {
+		request_body {
+			max_size 64KB   # everything the app sends is far smaller
+		}
 		reverse_proxy {$BACKEND_ADDRESS:backend:8081}
 	}
 	handle /ws/* {

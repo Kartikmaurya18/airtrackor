@@ -126,6 +126,11 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 | `WS /ws/aircraft` | Live stream; see [docs/websocket-protocol.md](docs/websocket-protocol.md) |
 | `GET /actuator/health`, `/actuator/metrics` | Infrastructure health and Micrometer metrics |
 
+## Operations
+
+[docs/runbook.md](docs/runbook.md) (monitoring, incidents, rollback, backups, secrets) and
+[docs/security-review.md](docs/security-review.md).
+
 ## Credits
 
 Map: [OpenFreeMap](https://openfreemap.org), © OpenMapTiles, data © OpenStreetMap contributors. Airports:

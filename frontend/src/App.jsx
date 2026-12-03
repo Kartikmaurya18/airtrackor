@@ -28,10 +28,17 @@ const params = new URLSearchParams(window.location.search)
 const BENCH = Number(params.get('bench')) || 0
 
 // Back from Google sign-in: remember the outcome once, then clean the address bar.
-const SIGN_IN_RESULT = params.has('signInFailed') ? 'failed' : params.has('signedIn') ? 'ok' : null
+const SIGN_IN_RESULT = params.has('signInFull')
+  ? 'full'
+  : params.has('signInFailed')
+    ? 'failed'
+    : params.has('signedIn')
+      ? 'ok'
+      : null
 if (SIGN_IN_RESULT) {
   params.delete('signedIn')
   params.delete('signInFailed')
+  params.delete('signInFull')
   const rest = params.toString()
   window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash)
 }
@@ -290,7 +297,11 @@ export default function App() {
             )}
             {signInNotice && (
               <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
-                {signInNotice === 'failed' ? 'Sign-in did not complete. Please try again.' : 'Signed in.'}{' '}
+                {signInNotice === 'full'
+                ? 'AeroTrack has reached its limit of accounts for now.'
+                : signInNotice === 'failed'
+                  ? 'Sign-in did not complete. Please try again.'
+                  : 'Signed in.'}{' '}
                 <button type="button" className="underline" onClick={() => setSignInNotice(null)}>
                   OK
                 </button>

@@ -2,6 +2,7 @@ package com.aerotrack.mail;
 
 import com.aerotrack.account.Account;
 import com.aerotrack.account.AccountRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -41,6 +42,7 @@ public class AlertMailer {
     private final AccountRepository accounts;
     private final MailProperties props;
     private final Clock clock;
+    private final MeterRegistry registry;
     private final Map<Long, Sent> sentToday = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(200), r -> {
@@ -53,7 +55,8 @@ public class AlertMailer {
     }
 
     public AlertMailer(ObjectProvider<JavaMailSender> sender, AccountRepository accounts, MailProperties props,
-                       Clock clock) {
+                       Clock clock, MeterRegistry registry) {
+        this.registry = registry;
         this.sender = sender;
         this.accounts = accounts;
         this.props = props;
@@ -82,7 +85,9 @@ public class AlertMailer {
                 }
                 JavaMailSender mail = sender.getObject();
                 mail.send(compose(mail.createMimeMessage(), account, message, at));
+                registry.counter("aerotrack.mail.sent", "result", "ok").increment();
             } catch (Exception e) {
+                registry.counter("aerotrack.mail.sent", "result", "failed").increment();
                 log.warn("Alert e-mail not sent: {}", e.toString());
             }
         });

@@ -1,5 +1,6 @@
 package com.aerotrack.account;
 
+import com.aerotrack.api.LimitReachedException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -17,14 +18,22 @@ public class AccountRepository {
 
     private final JdbcClient jdbc;
     private final ApplicationEventPublisher events;
+    private final AccountLimits limits;
 
-    public AccountRepository(JdbcClient jdbc, ApplicationEventPublisher events) {
+    public AccountRepository(JdbcClient jdbc, ApplicationEventPublisher events, AccountLimits limits) {
         this.jdbc = jdbc;
         this.events = events;
+        this.limits = limits;
     }
 
     /** Creates the account on first sign-in; afterwards refreshes e-mail, name and last sign-in time. */
     public Account signIn(String provider, String subject, String email, String displayName) {
+        // Known accounts always get in; new ones only while the site is under its limit.
+        boolean known = jdbc.sql("SELECT count(*) FROM app_user WHERE provider = ? AND subject = ?")
+                .param(provider).param(subject).query(Long.class).single() > 0;
+        if (!known && jdbc.sql("SELECT count(*) FROM app_user").query(Long.class).single() >= limits.maxUsers()) {
+            throw new LimitReachedException("AeroTrack has reached its limit of accounts for now.");
+        }
         return jdbc.sql("""
                         INSERT INTO app_user (provider, subject, email, display_name)
                         VALUES (:provider, :subject, :email, :name)

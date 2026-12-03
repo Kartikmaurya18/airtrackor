@@ -4,6 +4,8 @@ import com.aerotrack.config.AeroTrackProperties;
 import com.aerotrack.provider.AircraftProvider;
 import com.aerotrack.provider.SourceInfo;
 import com.aerotrack.state.StateStore;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -28,11 +30,21 @@ public class FeedHealth {
     private volatile int lastBatchSize;
     private final AtomicInteger consecutiveFailures = new AtomicInteger();
 
-    public FeedHealth(Clock clock, AeroTrackProperties props, AircraftProvider provider, StateStore store) {
+    public FeedHealth(Clock clock, AeroTrackProperties props, AircraftProvider provider, StateStore store,
+                      MeterRegistry registry) {
+        Gauge.builder("aerotrack.feed.delayed", this, f -> f.snapshot().status() == Status.DELAYED ? 1 : 0)
+                .description("1 while the aircraft feed is delayed").register(registry);
+        Gauge.builder("aerotrack.feed.last.success.age", this, FeedHealth::lastSuccessAgeSeconds)
+                .baseUnit("seconds").description("Seconds since the feed last delivered").register(registry);
         this.clock = clock;
         this.delayedAfter = props.freshness().feedDelayedAfter();
         this.provider = provider;
         this.store = store;
+    }
+
+    private double lastSuccessAgeSeconds() {
+        Instant last = lastSuccess;
+        return last == null ? Double.NaN : Duration.between(last, clock.instant()).toMillis() / 1000.0;
     }
 
     void recordSuccess(int batchSize) {

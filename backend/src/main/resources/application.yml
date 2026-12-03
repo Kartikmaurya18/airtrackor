@@ -41,7 +41,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: never
@@ -123,6 +123,9 @@ aerotrack:
   # set (docs/deploy-render.md, "Sign-in with Google"); dev-login is a local test login, refused on servers.
   accounts:
     enabled: false
+    max-users: 2000            # no new accounts beyond this (the free Neon database holds 1 GB); 0 = none
+    writes-per-minute: 60      # changes per account per minute (prod profile)
+    write-burst: 30
   # Week 8: e-mail alerts. They are offered only when an SMTP server is configured through Spring's own settings
   # (SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD; docs/deploy-render.md).
   mail:

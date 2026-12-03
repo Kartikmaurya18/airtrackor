@@ -1,5 +1,6 @@
 package com.aerotrack.account;
 
+import com.aerotrack.api.LimitReachedException;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,9 +59,13 @@ public class SecurityConfig {
                     .successHandler((request, response, authentication) -> {
                         OidcUser user = (OidcUser) ((OAuth2AuthenticationToken) authentication).getPrincipal();
                         String email = Boolean.TRUE.equals(user.getEmailVerified()) ? user.getEmail() : null;
-                        Account account = repo.signIn("google", user.getSubject(), email, user.getFullName());
-                        CurrentAccount.signIn(request, account);
-                        response.sendRedirect("/?signedIn=1");
+                        try {
+                            Account account = repo.signIn("google", user.getSubject(), email, user.getFullName());
+                            CurrentAccount.signIn(request, account);
+                            response.sendRedirect("/?signedIn=1");
+                        } catch (LimitReachedException full) {
+                            response.sendRedirect("/?signInFull=1");
+                        }
                     })
                     .failureHandler((request, response, e) -> {
                         log.warn("Google sign-in failed: {}", e.getMessage());

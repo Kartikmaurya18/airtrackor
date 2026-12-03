@@ -401,3 +401,17 @@ Delhi; password off, simulated.
   on all six fired, 75 s apart. The airport status page counts more movements than before (up to about 12
   departures in 15 minutes), still all simulated.
 - Only the simulator changed; the alert engine and real-data paths are untouched.
+
+### D-031 Production hardening (Week 10)
+- **Limits:** besides the per-address limit, each account may make 60 changes a minute (burst 30) through
+  `/api/v1/me/**` (`AccountWriteLimitFilter`, sharing `TokenBucketLimiter`); no new accounts beyond
+  `AEROTRACK_MAX_USERS` (2000; existing users always sign in); request bodies over 64 KB are refused by Caddy.
+- **Metrics:** Micrometer's Prometheus endpoint, with feed (`aerotrack_feed_delayed`,
+  `aerotrack_feed_last_success_age_seconds`), alert and e-mail counters added. `/actuator` is not routed by the web
+  server, so only Prometheus inside the network reaches it.
+- **Monitoring stack** (optional, Compose only): `docker-compose.monitoring.yml` with Prometheus, 8 alert rules
+  and a provisioned Grafana dashboard, both bound to localhost. Render's free plan uses an outside uptime monitor.
+- **Backups for Neon:** `scripts/backup-db.sh` / `restore-db.sh` (AES-256, without sessions and history), tested by
+  restoring into an empty database. The daily GitHub job refuses to run while the repository is public.
+- **Runbook** ([runbook.md](runbook.md)) and **security review** ([security-review.md](security-review.md); a
+  self-review, not an independent audit).
