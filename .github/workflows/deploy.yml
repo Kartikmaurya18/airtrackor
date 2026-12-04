@@ -36,7 +36,7 @@ jobs:
         if: env.CONFIGURED != 'true'
         run: echo "::notice title=Deploy skipped::Server secrets are not set yet (docs/deploy-oracle.md, Automatic deploys)."
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: env.CONFIGURED == 'true'
         with:
           ref: ${{ env.COMMIT }}
