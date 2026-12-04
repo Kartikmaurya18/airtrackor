@@ -80,6 +80,9 @@ Render free has 512 MB. Lower `AEROTRACK_MAX_SESSIONS`; if it keeps happening, m
   hand: `git checkout <last good commit>` and `docker compose -f docker-compose.prod.yml up -d --build`.
 - **Database:** migrations only add things, so an older app runs against a newer database. Never edit an applied
   migration file.
+- **Rehearsed 4 December 2026** on a separate copy of the Compose stack: the current version with data, back to
+  the Week 7 version (healthy in 70 s, data intact; Flyway warns that the database is newer and carries on), then
+  forward again. Not rehearsed on Render or a real server.
 
 ## Backup and restore
 

@@ -111,6 +111,22 @@ export default function AboutDialog({ onClose, live, officialBoundary }) {
           </ul>
         </Section>
 
+        <Section title="Terms of use (draft)">
+          <p>
+            AeroTrack India is a prototype for information and learning. It is provided as it is, without any warranty,
+            and it may be wrong, late, incomplete or unavailable at any time.
+          </p>
+          <p>
+            <strong>Never use it for navigation, flight safety, air traffic control or to decide whether to travel.</strong>{' '}
+            Airlines and airports are the source for flight and airport information. Alerts can be missed or late.
+          </p>
+          <p>
+            Do not copy the data in bulk, overload or probe the site, or use it to follow or harass any person. Accounts
+            that do may be limited or deleted. The people who run this site are not liable for decisions made from it.
+          </p>
+          <p className="text-gray-500">This draft has not been reviewed by a lawyer.</p>
+        </Section>
+
         <Section title="Privacy notice (draft)">
           <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">
             Draft for review. It describes what the software does; it has not yet been reviewed under India's Digital

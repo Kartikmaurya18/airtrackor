@@ -35,10 +35,16 @@ audit**; have one done before handling many users or payments.
 - CSP allows inline styles (the map library needs them).
 - The Render free plan has no firewall or DDoS controls beyond Render's own.
 
+## Automatic checks added (4 December 2026)
+
+CodeQL code scanning (`.github/workflows/codeql.yml`: every push to main and weekly) and Dependabot updates
+(`.github/dependabot.yml`). Their findings are under the repository's Security and Pull requests tabs and still
+need someone to read them.
+
 ## Needs you
 
 - A legal and privacy review (India's DPDP Act: notice, consent, deletion, grievance contact).
 - A policy for military and sensitive aircraft before showing real data.
 - Turn on GitHub secret scanning and Dependabot alerts (repository Settings → Code security; free for public
-  repositories).
+  repositories), and look at the CodeQL results there.
 - Decide whether the repository should stay public.

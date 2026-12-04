@@ -437,3 +437,14 @@ Delhi; password off, simulated.
   simulated aircraft without saying so. Now the playback badge says "SIMULATED, not real aircraft" and the replayed
   aircraft carry the simulated flag. Other places already labelled: live banner, status bar, aircraft panel, airport
   status note, alert messages and e-mails, About page.
+
+### D-034 Phase 6, the parts code can do
+- **Automatic security checks:** CodeQL for Java and JavaScript, Dependabot for Maven, npm and Actions.
+- **Terms of use (draft)** in the About page next to the privacy notice: no navigation or safety use, no warranty,
+  alerts may be missed. 👤 Needs a lawyer.
+- **Tests that were still open:** stalled viewers are closed without affecting others; 450 viewers through the web
+  server; rollback rehearsed on a copy of the production stack (performance.md, runbook.md).
+- `AEROTRACK_MAX_SESSIONS_PER_IP` is now passed through Docker Compose (behind a shared office or campus address
+  10 live connections may be too few).
+- **No staging environment:** it needs a second server (money). CI builds the production images and tests them,
+  and `-p <name>` runs a throwaway copy of the stack on one machine.

@@ -51,6 +51,25 @@ What changed (decision D-016):
 
 Change dispatch (drain + fan-out to 1,000 clients) measured **2.7 ms p50, 3.6 ms p95**.
 
+## Phase 6 checks (4 December 2026, same Windows PC)
+
+**Slow viewers** (`scripts/slowclient-test.mjs` next to `loadtest-ws.mjs`; 5,000 synthetic aircraft over India):
+50 clients subscribed to a country-wide view and then stopped reading. The server closed all 50 after about 14 s
+(10 s send timeout once the buffers filled). The 200 normal viewers saw no difference:
+
+| 200 normal viewers | Without slow clients | With 50 stalled clients |
+| --- | --- | --- |
+| Delay p95, city / regional / country | 2 / 5 / 53 ms | 2 / 5 / 58 ms |
+| Delivered within 2 s | 100% | 100% |
+| Early closes of normal viewers | 0 | 0 |
+| Backend heap after | 155 MB | 254 MB |
+
+This closes the "slow clients" item that was open above.
+
+**Through the web server** (Docker Compose production stack: Caddy, backend, database; default simulated traffic
+around Mumbai): 450 viewers for 55 s: delay p95 58 to 71 ms, 100% within 2 s, no errors or early closes;
+backend container about 640 MB. A short test on a shared PC, not a capacity limit.
+
 ## What to do next at larger scale
 
 1. **Above roughly 20,000 aircraft:** parallelize ingestion (partition reports by ICAO24 across threads; the

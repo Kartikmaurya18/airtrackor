@@ -15,7 +15,7 @@ results are in [performance.md](performance.md).
 | Phase 3 (details and history) | ✅ Done, including playback; deployed privately on Render |
 | Phase 4 (performance) | ✅ Done in the lab; real-hardware map test and slow-client test open |
 | Phase 5 (product features, second source) | ✅ Airport pages, weather, accounts, filters, watchlists, alerts (app and e-mail), second source (D-025 to D-033) |
-| Phase 6 (production readiness) | 🟡 The engineering is done (D-031); 👤 data rights, legal review, independent security check and budget remain |
+| Phase 6 (production readiness) | 🟡 The engineering is done (D-031, D-034); 👤 data rights, legal review, independent security check, budget and a staging server remain |
 | Phases 7–8 (launch, growth) | ❌ Blocked by 👤 data rights and budget |
 | Biggest blocker | 👤 A data licence for public display. The free sources forbid commercial use and are thin over Mumbai. |
 
@@ -164,7 +164,7 @@ results are in [performance.md](performance.md).
 | Map: 5,000 aircraft at about 30 fps on laptop and phone | 🟡 benchmark built (`?bench=5000`); 👤 run it on real hardware |
 | Backend: 5,000 updates/s, under 50 ms p95 | ✅ 28.8 ms p95 |
 | Live delivery: 100 then 1,000 clients, 95% within 2 s | ✅ 100% |
-| Slow clients and reconnect storm | 🟡 storm ✅; slow-client load test not run |
+| Slow clients and reconnect storm | ✅ both tested (performance.md) |
 | 50,000-aircraft stress test | ✅ limit recorded (ingest 208 ms p95) |
 | 4.6 Delay budget measured per stage (p50/p95) | 🟡 delivery, dispatch and ingest measured; not end to end from the provider |
 
@@ -192,7 +192,7 @@ results are in [performance.md](performance.md).
 | Backend restart: clients reconnect and get a snapshot | ✅ tested |
 | Database down: live map continues, history gap recorded | ✅ tested |
 | Broker or Valkey down | ⏸ no broker yet |
-| Bad deployment: roll back | ❌ no deployment yet |
+| Bad deployment: roll back | ✅ rehearsed on a copy of the stack (runbook.md); not on Render itself |
 
 **Testing:** ✅ unit, adapter fixtures, API and WebSocket integration, fault-injected synthetic replay, load
 tests, browser tests.
@@ -236,7 +236,7 @@ uptime monitor; ❌ central logs and error tracking.
 | 1 Basic tracking | ✅ | 👤 real-hardware map test |
 | 2 Real-time streaming | ✅ | — |
 | 3 Details and history | 🟡 | Public synthetic demo (needs the reviews) |
-| 4 Performance | ✅ | Slow-client load test; repeat tests on the real server |
+| 4 Performance | ✅ | Repeat tests on the real server |
 | 5 Product features, second source | ✅ | Kafka evaluated: not needed (D-032) |
 | 6 Production readiness and beta | 🟡 | ✅ CI/CD, monitoring, backups, runbook, self security review. 👤 signed data and map rights, legal and privacy review, independent security review |
 | 7 Launch and operations | ❌ | After Phase 6 |
@@ -252,8 +252,8 @@ uptime monitor; ❌ central logs and error tracking.
 | Security review; secrets rotated | 🟡 self-review done (security-review.md); 👤 independent review |
 | Load test at expected peak with spare capacity | 🟡 lab only |
 | Alerts tested, owners and runbooks | 🟡 rules load and a runbook exists; 👤 name an owner, connect notifications |
-| Backup restored; rollback rehearsed | 🟡 restore tested locally; rollback not rehearsed |
-| Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅ tested; About page with credits, notices and a privacy notice **draft** (👤 legal review) |
+| Backup restored; rollback rehearsed | ✅ restore tested, rollback rehearsed locally; 👤 repeat on the real server |
+| Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅; credits ✅; terms and privacy notice **drafts** in the About page (👤 legal review) |
 | Monthly budget approved with spending alerts | ❌ 👤 |
 
 ## 9. Budget, risks and next five actions
