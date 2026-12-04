@@ -16,6 +16,8 @@ test('playback: replays recorded aircraft, moves with the slider, returns to liv
 
   await page.getByRole('button', { name: /Playback/ }).click()
   await expect(page.getByText(/^PLAYBACK · /)).toBeVisible()
+  // Replayed recordings of simulated traffic must say so, like the live map does.
+  await expect(page.getByText('SIMULATED, not real aircraft')).toBeVisible({ timeout: 15_000 })
   const slider = page.getByLabel('Playback time')
   await expect(slider).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(/playback\)/)).toBeVisible() // status bar transport

@@ -175,6 +175,10 @@ traffic only.
 India's boundary from Survey of India (`SOI_BOUNDARY`) is not available on Render: the file is never in Git and
 Render builds from Git. Use a server deployment for it once permission is granted.
 
+**Optional second source:** also set `AEROTRACK_ADSBLOL_ENABLED=true` to fill gaps in adsb.fi's coverage with
+adsb.lol (data under the ODbL). It is asked only every 3 minutes (daily limit), so an aircraft seen only there
+appears briefly and fades. The same private, non-commercial rules apply.
+
 ## Test the image locally (as Render runs it)
 
 ```

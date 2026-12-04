@@ -48,6 +48,7 @@ services:
       # Google sign-in (optional): docs/deploy-render.md, "Sign-in with Google"
       AEROTRACK_GOOGLE_CLIENT_ID: ${AEROTRACK_GOOGLE_CLIENT_ID:-}
       AEROTRACK_GOOGLE_CLIENT_SECRET: ${AEROTRACK_GOOGLE_CLIENT_SECRET:-}
+      AEROTRACK_ADSBLOL_ENABLED: ${AEROTRACK_ADSBLOL_ENABLED:-false}
       AEROTRACK_MAX_USERS: ${AEROTRACK_MAX_USERS:-2000}
       # E-mail alerts (off unless SPRING_MAIL_HOST and the AEROTRACK_MAIL_* values are all set).
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}

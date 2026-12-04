@@ -22,10 +22,13 @@ import { createPlaybackFeed } from './live/playbackFeed.js'
 import { toBbox } from './live/viewport.js'
 import { getJson } from './lib/api.js'
 import { useCurrentFilter, useSaved } from './lib/saved.js'
+import { readShare, shareUrl } from './lib/share.js'
 import { isActive, matches, toMapFilter } from './live/filters.js'
 
 const params = new URLSearchParams(window.location.search)
 const BENCH = Number(params.get('bench')) || 0
+// A shared link (?aircraft= or ?airport=), read once before the address bar follows the selection.
+const SHARED = readShare(window.location.search)
 
 // Back from Google sign-in: remember the outcome once, then clean the address bar.
 const SIGN_IN_RESULT = params.has('signInFull')
@@ -110,6 +113,9 @@ export default function App() {
   const [sidePanel, setSidePanel] = useState(null) // 'filter' | 'watchlist' | 'alerts' | null
   const [alertTarget, setAlertTarget] = useState(null) // { icao24, label } when opened from an aircraft
   const [toasts, setToasts] = useState([])
+  const [mapReady, setMapReady] = useState(false)
+  const [shareNotice, setShareNotice] = useState(null)
+  const selectionMade = useRef(false)
   const onNewAlerts = useCallback((events) => {
     setToasts((t) => [...t, ...[...events].reverse()].slice(-5))
     notifyDesktop(events)
@@ -228,6 +234,23 @@ export default function App() {
     return null
   }
 
+  // Open what a shared link points to, once the map is there.
+  const openShared = useRef(null)
+  openShared.current = async () => {
+    if (SHARED.aircraft) setShareNotice(await findAircraft({ ref: SHARED.aircraft, label: null }))
+    else if (SHARED.airport) setShareNotice(await findAirport({ ref: SHARED.airport }))
+  }
+  useEffect(() => {
+    if (mapReady) openShared.current()
+  }, [mapReady])
+
+  // The address bar follows the selection, so it can be copied or bookmarked.
+  useEffect(() => {
+    if (selectedId || selectedAirport) selectionMade.current = true
+    if (!selectionMade.current) return
+    window.history.replaceState(null, '', shareUrl(window.location.href, { aircraft: selectedId, airport: selectedAirport }))
+  }, [selectedId, selectedAirport])
+
   return (
     <div className="relative h-full w-full overflow-hidden">
       <AircraftMap
@@ -246,6 +269,7 @@ export default function App() {
         onViewportChange={onViewportChange}
         onMapReady={(m) => {
           mapRef.current = m
+          setMapReady(true)
           // Dev-only hook for end-to-end tests; stripped from production builds.
           if (import.meta.env.DEV) window.__aerotrack = { map: m, store }
         }}
@@ -295,7 +319,15 @@ export default function App() {
                 <AccountMenu account={account} />
               </div>
             )}
-            {signInNotice && (
+            {shareNotice && (
+            <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
+              {shareNotice}{' '}
+              <button type="button" className="underline" onClick={() => setShareNotice(null)}>
+                OK
+              </button>
+            </p>
+          )}
+          {signInNotice && (
               <p className="mt-1 max-w-48 text-[11px] text-amber-300" role="status">
                 {signInNotice === 'full'
                 ? 'AeroTrack has reached its limit of accounts for now.'
@@ -351,6 +383,7 @@ export default function App() {
       {mode === 'playback' && (
         <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-amber-500/95 px-4 py-1 text-xs font-semibold tracking-wide text-amber-950 shadow-lg">
           PLAYBACK · {formatIst(status.playback?.time)}
+          {status.playback?.simulated && <span> · SIMULATED, not real aircraft</span>}
         </div>
       )}
 

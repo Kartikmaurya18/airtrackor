@@ -98,6 +98,14 @@ aerotrack:
     timeout: 10s
     user-agent: aerotrack-prototype
 
+  # Optional second source, merged with adsb.fi (only with source: adsbfi; private use only). adsb.lol allows
+  # about 500 requests a day, so it is asked every 3 minutes and fills gaps; it never overrides fresh adsb.fi data.
+  adsblol:
+    enabled: false
+    base-url: https://api.adsb.lol
+    poll-interval: 3m
+    hold-off: 15s
+
   realtime:
     batch-interval: 1s
     heartbeat-interval: 10s

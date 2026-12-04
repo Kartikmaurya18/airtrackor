@@ -415,3 +415,25 @@ Delhi; password off, simulated.
   restoring into an empty database. The daily GitHub job refuses to run while the repository is public.
 - **Runbook** ([runbook.md](runbook.md)) and **security review** ([security-review.md](security-review.md); a
   self-review, not an independent audit).
+
+### D-032 Second source: adsb.lol merged with adsb.fi (Week 11)
+- Private live mode only (`aerotrack.source=adsbfi` plus `aerotrack.adsblol.enabled=true`); the same rules as
+  adsb.fi apply and nothing live is stored.
+- **Quota decides the design:** adsb.lol allows about 500 requests a day, so it is asked every 3 minutes (the
+  setting cannot go lower) while adsb.fi is polled every 5 s. It fills gaps; it cannot track an aircraft smoothly on
+  its own: a position only seen by adsb.lol goes stale after 15 s and leaves the map after 60 s. Nothing is
+  extrapolated.
+- **Merge rules** (`SourceMerger`): matched by ICAO address; adsb.fi always wins; adsb.lol is used only when adsb.fi
+  has had no position for that aircraft for 15 s; the usual out-of-order and jump checks follow. Each aircraft shows
+  the source of its current position. A failing second source never affects the first.
+- **HTTP/1.1 for adsb.lol:** measured 4 Dec 2026, one request took about 20 s over HTTP/2 and 1 s over HTTP/1.1.
+- Live check around Delhi: adsb.lol returned 8 aircraft, all already seen by adsb.fi at that moment.
+- Kafka (HLD "evaluate"): not needed. One process polls two sources a few times a minute.
+
+### D-033 Shareable links and the labelling check (Week 11)
+- `?aircraft=<icao24>` and `?airport=<code>` open the map there; the address bar follows the selection and both
+  panels have a Share button. Unknown values are ignored; an aircraft that is not tracked gets a message.
+- **Check that nothing simulated can look real** (HLD launch checklist) found one gap: playback showed replayed
+  simulated aircraft without saying so. Now the playback badge says "SIMULATED, not real aircraft" and the replayed
+  aircraft carry the simulated flag. Other places already labelled: live banner, status bar, aircraft panel, airport
+  status note, alert messages and e-mails, About page.

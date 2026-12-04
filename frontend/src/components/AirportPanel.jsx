@@ -3,6 +3,7 @@ import { getJson } from '../lib/api.js'
 import { fmt } from '../lib/format.js'
 import AirportStatus from './AirportStatus.jsx'
 import WatchButton from './WatchButton.jsx'
+import ShareButton from './ShareButton.jsx'
 
 const TYPE_LABEL = {
   large_airport: 'Large airport',
@@ -55,6 +56,7 @@ export default function AirportPanel({ code, onClose, onSelectAircraft, watch })
           )}
         </div>
         <div className="flex items-start gap-1">
+          <ShareButton airport={code} />
           {a && <WatchButton watch={watch?.(a)} />}
           <button type="button" onClick={onClose} className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close airport">
             ✕

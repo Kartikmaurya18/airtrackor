@@ -1,7 +1,7 @@
 # HLD progress: what is done and what is left
 
 A checklist of every section of "AeroTrack India: HLD and roadmap" (version 2 draft, 28 Nov 2026) against the code
-in this repository on 29 Nov 2026. Details of each decision are in [decision-log.md](decision-log.md); test
+in this repository, last updated 4 Dec 2026. Details of each decision are in [decision-log.md](decision-log.md); test
 results are in [performance.md](performance.md).
 
 **Legend:** ✅ done · 🟡 partly done · ❌ not done · ⏸ not needed yet (the HLD says add it only when a trigger is met)
@@ -12,10 +12,11 @@ results are in [performance.md](performance.md).
 | Area | Status |
 | --- | --- |
 | Roadmap phases 0–2 (private MVP) | ✅ Done, apart from 👤 items in Phase 0 |
-| Phase 3 (details and history) | 🟡 Done, including playback (D-025); public demo pending |
+| Phase 3 (details and history) | ✅ Done, including playback; deployed privately on Render |
 | Phase 4 (performance) | ✅ Done in the lab; real-hardware map test and slow-client test open |
-| Phase 5 (product features, second source) | 🟡 Airport pages, weather and Google sign-in done (D-026); saved filters, alerts and a second source next |
-| Phases 6–8 (production, launch, growth) | ❌ Not started; blocked by 👤 data rights and budget |
+| Phase 5 (product features, second source) | ✅ Airport pages, weather, accounts, filters, watchlists, alerts (app and e-mail), second source (D-025 to D-033) |
+| Phase 6 (production readiness) | 🟡 The engineering is done (D-031); 👤 data rights, legal review, independent security check and budget remain |
+| Phases 7–8 (launch, growth) | ❌ Blocked by 👤 data rights and budget |
 | Biggest blocker | 👤 A data licence for public display. The free sources forbid commercial use and are thin over Mumbai. |
 
 ## The project in one page: levels
@@ -47,7 +48,7 @@ results are in [performance.md](performance.md).
 | MVP | Session trails, data age and source labels | ✅ |
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
 | Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
-| Version 1 | Airport pages | 🟡 Airport panel with live aircraft and status; no separate shareable pages |
+| Version 1 | Airport pages | ✅ Airport panel with live aircraft and status; shareable link per airport and aircraft (D-033) |
 | Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); in-app alerts ✅ (D-028); e-mail alerts ✅ (D-029, needs an SMTP account); demo take-off queue ✅ (D-030) |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |
 | Later | Schedules and flight status | ❌ 👤 needs a licensed source (routes only, from community data) |
@@ -108,7 +109,7 @@ results are in [performance.md](performance.md).
 | `GET /aircraft/{icao24}/history` | ✅ |
 | `GET /airports`, `/airports/{icao}` | ✅ plus `/airports/{code}/status` |
 | `GET /aircraft/nearby` | ✅ |
-| `/me/filters`, `/me/alerts` | ❌ Phase 5 |
+| `/me/filters`, `/me/alerts` | ✅ plus `/me/watchlist`, e-mail settings and unsubscribe |
 | Extra: `/aircraft/{icao24}/flight` (airline, route) | ✅ not in the HLD |
 
 **Data model (3.3):**
@@ -118,7 +119,7 @@ results are in [performance.md](performance.md).
 | aircraft_position (PostGIS, partitioned by time) | ✅ |
 | airport | ✅ plus runway |
 | aircraft (registration, type, operator) | ❌ registration and type come from the feed; no registry table |
-| app_user, saved_filter, alert_rule | 🟡 app_user ✅ (V5); saved_filter, alert_rule next |
+| app_user, saved_filter, alert_rule | ✅ plus watch_item and alert_event (V5 to V8) |
 | flight | ❌ needs a source that identifies flights |
 
 ## 4. Technology stack
@@ -146,11 +147,11 @@ results are in [performance.md](performance.md).
 
 | Tool | Status |
 | --- | --- |
-| JUnit, Testcontainers | ✅ 83 backend tests |
-| Vitest, Playwright | ✅ 12 unit tests, 3 browser tests |
+| JUnit, Testcontainers | ✅ 157 backend tests |
+| Vitest, Playwright | ✅ 36 unit tests, 8 browser tests |
 | k6 load tests | 🟡 a Node load tester instead (k6 not installed) |
 | Actuator, Micrometer | ✅ |
-| Prometheus, Grafana | ❌ before beta |
+| Prometheus, Grafana | ✅ optional Compose stack with alert rules and a dashboard (D-031) |
 | Structured logs | ✅ JSON (ECS) in the prod profile |
 | OpenTelemetry, central logging | ❌ Phase 6 |
 | Sign-in (Spring Security + OpenID Connect) | ✅ Google; sessions in PostgreSQL; CSRF (D-026) |
@@ -178,7 +179,7 @@ results are in [performance.md](performance.md).
 | Allowed-origin check, input and bbox validation | ✅ |
 | WebSocket connection, message-size and subscription limits | ✅ |
 | REST rate limits | ✅ per address (prod profile); WebSocket connections limited per address too |
-| Established sign-in, data protection advice | ❌ 👤 |
+| Established sign-in, data protection advice | 🟡 Google sign-in ✅; 👤 data protection advice |
 | Policy for military and sensitive aircraft | ❌ 👤 legal advice |
 | Indian boundary depiction; credits visible | 🟡 credits ✅; SoI boundary ready (D-022), 👤 SoI permission and legal review pending |
 
@@ -196,8 +197,8 @@ results are in [performance.md](performance.md).
 **Testing:** ✅ unit, adapter fixtures, API and WebSocket integration, fault-injected synthetic replay, load
 tests, browser tests.
 
-**Monitoring:** ✅ MVP level (logs, Actuator, Micrometer). ❌ Prometheus/Grafana, central logs, error tracking,
-uptime checks, alerts.
+**Monitoring:** ✅ logs, Actuator, Micrometer, Prometheus/Grafana and alert rules (Compose), runbook. 👤 An outside
+uptime monitor; ❌ central logs and error tracking.
 
 **Proposed production targets:**
 
@@ -236,8 +237,8 @@ uptime checks, alerts.
 | 2 Real-time streaming | ✅ | — |
 | 3 Details and history | 🟡 | Public synthetic demo (needs the reviews) |
 | 4 Performance | ✅ | Slow-client load test; repeat tests on the real server |
-| 5 Product features, second source | 🟡 | Saved filters, alerts; second source adapter and merge rules; evaluate Kafka. Done: airport pages, weather, sign-in |
-| 6 Production readiness and beta | ❌ | 👤 signed data and map rights, legal and privacy review; CI/CD, staging, security review, monitoring, backups, runbooks |
+| 5 Product features, second source | ✅ | Kafka evaluated: not needed (D-032) |
+| 6 Production readiness and beta | 🟡 | ✅ CI/CD, monitoring, backups, runbook, self security review. 👤 signed data and map rights, legal and privacy review, independent security review |
 | 7 Launch and operations | ❌ | After Phase 6 |
 | 8 Growth | ❌ | After launch |
 
@@ -247,10 +248,10 @@ uptime checks, alerts.
 | --- | --- |
 | Written rights for display, caching, history, commercial use | ❌ 👤 |
 | Legal review (user data, boundaries, sensitive aircraft, receivers) | ❌ 👤 |
-| No synthetic or estimated value can be mistaken for live | 🟡 labelled throughout the app; needs a final review |
-| Security review; secrets rotated | ❌ |
+| No synthetic or estimated value can be mistaken for live | ✅ reviewed, playback gap fixed (D-033) |
+| Security review; secrets rotated | 🟡 self-review done (security-review.md); 👤 independent review |
 | Load test at expected peak with spare capacity | 🟡 lab only |
-| Alerts tested, owners and runbooks | ❌ |
+| Alerts tested, owners and runbooks | 🟡 rules load and a runbook exists; 👤 name an owner, connect notifications |
 | Backup restored; rollback rehearsed | 🟡 restore tested locally; rollback not rehearsed |
 | Provider outage tested; attribution, terms, privacy notice published | 🟡 outage ✅ tested; About page with credits, notices and a privacy notice **draft** (👤 legal review) |
 | Monthly budget approved with spending alerts | ❌ 👤 |
@@ -280,14 +281,17 @@ uptime checks, alerts.
 - Airport status: holding, runway in use, arrivals, departures, go-arounds and live weather, plus a simulated
   Mumbai scenario to demonstrate it.
 
-## What to do next, in order
+## What is left, in order (all need you)
 
-1. 👤 **Send the provider emails** and run the coverage script in the morning and late night. Every public step
-   depends on the answers.
-2. 👤 **Decide learning-only or commercial.** It changes how much of Phases 6–8 matters.
-3. ~~**Playback slider**~~ done (D-025).
-4. **Phase 5:** ~~sign-in~~ done (D-026); ~~saved filters and watchlists~~ done (D-027); ~~alerts~~ done, in the app and by e-mail (D-028, D-029); then the
-   second-source adapter once a provider replies.
-5. **Public synthetic demo:** containerize the app, add CI (GitHub Actions), REST rate limits and HTTPS, and
-   have the map's Indian boundaries checked.
-6. 👤 Run `?bench=5000` on a laptop and a phone; install Java 25.
+1. 👤 **Decide learning-only or commercial.** It changes how much of the rest matters.
+2. 👤 **Send the provider emails** (docs/outreach) and run the coverage script in the morning and late night. No
+   public real data without written permission.
+3. 👤 **Reviews before the site password comes off:** map boundary (Survey of India permission, legal check),
+   privacy and data protection, sensitive-aircraft policy, an independent security check.
+4. 👤 **Switch on what is built:** Neon, Google sign-in, e-mail (docs/deploy-render.md); an uptime monitor; GitHub
+   secret scanning and Dependabot (docs/runbook.md, docs/security-review.md).
+5. 👤 Run `?bench=5000` on a laptop and a phone; install Java 25 and Node 26.
+
+Engineering that waits for a trigger (HLD section 7): Valkey or Kafka and several instances, map clustering above
+about 20,000 aircraft, schedules and flight status (needs a licensed source), a staging environment (needs a second
+server).

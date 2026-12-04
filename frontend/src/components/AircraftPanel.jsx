@@ -1,5 +1,6 @@
 import { fmt } from '../lib/format.js'
 import WatchButton from './WatchButton.jsx'
+import ShareButton from './ShareButton.jsx'
 
 const stripNulls = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
@@ -72,6 +73,7 @@ export default function AircraftPanel({ aircraft: live, details, history, flight
           </p>
         </div>
         <div className="flex items-start gap-1">
+          <ShareButton aircraft={icao24} />
           <WatchButton watch={watch} />
           {onAlert && (
             <button

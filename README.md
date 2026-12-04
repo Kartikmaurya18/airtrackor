@@ -126,6 +126,10 @@ Run it in the morning, evening and late night, then use `--report`. Only counts 
 | `WS /ws/aircraft` | Live stream; see [docs/websocket-protocol.md](docs/websocket-protocol.md) |
 | `GET /actuator/health`, `/actuator/metrics` | Infrastructure health and Micrometer metrics |
 
+## Shareable links
+
+`/?airport=BOM` opens an airport; `/?aircraft=800abc` opens an aircraft by its ICAO 24-bit address.
+
 ## Operations
 
 [docs/runbook.md](docs/runbook.md) (monitoring, incidents, rollback, backups, secrets) and

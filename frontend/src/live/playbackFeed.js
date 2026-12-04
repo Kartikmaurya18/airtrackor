@@ -177,6 +177,7 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
         newest: range?.newestMs ?? null,
         recording: range?.recording ?? null,
         note: range?.note ?? null,
+        simulated: range?.simulated ?? false,
         disabled: range?.disabled ?? false,
         ready: range != null,
       },
@@ -198,6 +199,8 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
       newestMs: d.newest ? Date.parse(d.newest) : null,
       recording: d.recording,
       note: d.note,
+      // Only simulated traffic is ever recorded on a server; say so while replaying it.
+      simulated: Array.isArray(d.storedSources) && d.storedSources.every((s) => s === 'synthetic'),
       disabled: false,
     }
     if (t == null && range.newestMs != null) {
@@ -251,7 +254,8 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
   function render() {
     if (t == null || stopped) return
     const inWindow = t >= loadedFrom && t < loadedTo
-    store.applySnapshot(inWindow ? positionsAt(tracks, t) : [], t)
+    const shown = inWindow ? positionsAt(tracks, t) : []
+    store.applySnapshot(range?.simulated ? shown.map((a) => ({ ...a, synthetic: true })) : shown, t)
     report()
   }
 

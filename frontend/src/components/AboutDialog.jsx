@@ -104,7 +104,8 @@ export default function AboutDialog({ onClose, live, officialBoundary }) {
             </li>
             {live && (
               <li>
-                Live aircraft: <A href="https://adsb.fi">adsb.fi</A> (personal, non-commercial use)
+                Live aircraft: <A href="https://adsb.fi">adsb.fi</A> (personal, non-commercial use) and, if switched on,{' '}
+                <A href="https://adsb.lol">adsb.lol</A> (ODbL)
               </li>
             )}
           </ul>

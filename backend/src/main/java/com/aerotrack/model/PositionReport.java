@@ -46,6 +46,12 @@ public record PositionReport(
                 sourceType, synthetic);
     }
 
+    public PositionReport withSource(String newSource) {
+        return new PositionReport(icao24, callsign, registration, typeCode, lat, lon, altitudeBaroFt, onGround,
+                groundSpeedKt, trackDeg, verticalRateFpm, squawk, positionTime, fieldsTime, receivedTime, newSource,
+                sourceType, synthetic);
+    }
+
     public PositionReport withTrack(Double newTrack) {
         return new PositionReport(icao24, callsign, registration, typeCode, lat, lon, altitudeBaroFt, onGround,
                 groundSpeedKt, newTrack, verticalRateFpm, squawk, positionTime, fieldsTime, receivedTime, source,

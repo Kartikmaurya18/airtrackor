@@ -92,7 +92,7 @@ jobs:
           set -o pipefail
           npm ci
           npx playwright install --with-deps chromium
-          if ! npx playwright test e2e/prod-smoke.spec.js e2e/playback.spec.js --reporter=line --workers=1 2>&1 | tee pw.log; then
+          if ! npx playwright test e2e/prod-smoke.spec.js e2e/playback.spec.js e2e/share.spec.js --reporter=line --workers=1 2>&1 | tee pw.log; then
             # Make the failing step visible as a public annotation (job logs need a login).
             msg=$(grep -v '^\s*at ' pw.log | grep -A25 -m3 -E 'Error|✘|failed' | head -60 | awk 'BEGIN { ORS = "%0A" } { gsub(/%/, "%25"); print }')
             echo "::error title=Browser test failed::$msg"
