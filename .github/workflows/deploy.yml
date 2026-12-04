@@ -58,7 +58,7 @@ jobs:
         if: env.CONFIGURED == 'true'
         run: $SSH "bash ~/airtrackor/deploy/update.sh $COMMIT"
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         if: env.CONFIGURED == 'true'
         with:
           node-version: "24"
