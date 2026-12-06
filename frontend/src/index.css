@@ -15,3 +15,52 @@ body {
 .maplibregl-ctrl-attrib {
   font-size: 11px;
 }
+
+/* ---------- Dark mode ----------
+   The panels use Tailwind's light colours directly, so the dark theme remaps those utilities here (unlayered CSS
+   beats Tailwind's layered utilities). The theme is chosen in lib/theme.js, which puts "dark" on <html>. */
+.dark .bg-white { background-color: #1f2937; }
+.dark .bg-white\/95 { background-color: rgb(31 41 55 / 0.95); }
+.dark .bg-white\/90 { background-color: rgb(31 41 55 / 0.9); }
+.dark .bg-gray-50 { background-color: #111827; }
+.dark .bg-gray-100, .dark .hover\:bg-gray-100:hover { background-color: #374151; }
+.dark .bg-gray-200, .dark .hover\:bg-gray-200:hover { background-color: #4b5563; }
+.dark .bg-gray-300 { background-color: #4b5563; }
+.dark .hover\:bg-gray-700:hover { background-color: #4b5563; }
+/* Selected chips in the dark title block are light on dark. */
+.dark .bg-gray-900 .bg-white { background-color: #e5e7eb; color: #111827; }
+.dark .bg-gray-900 { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 15px -3px rgb(0 0 0 / 0.4); }
+
+.dark .text-gray-900 { color: #f3f4f6; }
+.dark .text-gray-700, .dark .text-gray-600 { color: #d1d5db; }
+.dark .text-gray-500 { color: #a1a9b6; }
+.dark .text-gray-400 { color: #8b94a3; }
+.dark .hover\:text-gray-700:hover { color: #f3f4f6; }
+.dark .border-gray-100 { border-color: #2b3646; }
+.dark .border-gray-200 { border-color: #374151; }
+.dark .border-gray-300, .dark .ring-gray-300 { border-color: #4b5563; --tw-ring-color: #4b5563; }
+.dark .ring-black\/5, .dark .ring-black\/10 { --tw-ring-color: rgb(255 255 255 / 0.1); }
+.dark .bg-gray-900 .text-gray-400 { color: #9ca3af; }
+
+.dark .bg-amber-50 { background-color: rgb(120 53 15 / 0.35); }
+.dark .bg-amber-100 { background-color: rgb(120 53 15 / 0.5); }
+.dark .hover\:bg-amber-200:hover { background-color: rgb(146 64 14 / 0.6); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: #fcd34d; }
+.dark .bg-red-50, .dark .hover\:bg-red-50:hover { background-color: rgb(127 29 29 / 0.35); }
+.dark .text-red-700, .dark .text-red-800, .dark .text-red-900, .dark .hover\:text-red-700:hover { color: #fca5a5; }
+.dark .text-red-600 { color: #f87171; }
+.dark .bg-sky-100, .dark .bg-sky-50, .dark .hover\:bg-sky-50:hover { background-color: rgb(12 74 110 / 0.5); }
+.dark .text-sky-700, .dark .text-sky-800 { color: #7dd3fc; }
+.dark .bg-violet-50, .dark .bg-violet-100 { background-color: rgb(76 29 149 / 0.4); }
+.dark .text-violet-700, .dark .text-violet-800, .dark .text-violet-900 { color: #c4b5fd; }
+.dark .bg-emerald-100 { background-color: rgb(6 78 59 / 0.5); }
+.dark .text-emerald-700, .dark .text-emerald-800 { color: #6ee7b7; }
+.dark input, .dark select, .dark textarea { color-scheme: dark; }
+
+/* The map's own controls */
+.dark .maplibregl-ctrl-group { background: #1f2937; }
+.dark .maplibregl-ctrl-group button + button { border-top-color: #374151; }
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.dark .maplibregl-ctrl-attrib { background-color: rgb(17 24 39 / 0.8); color: #9ca3af; }
+.dark .maplibregl-ctrl-attrib a { color: #9ca3af; }
+.dark .maplibregl-ctrl-scale { background-color: rgb(17 24 39 / 0.7); color: #e5e7eb; border-color: #e5e7eb; }

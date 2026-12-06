@@ -25,6 +25,7 @@ import { toBbox } from './live/viewport.js'
 import { getJson } from './lib/api.js'
 import { useCurrentFilter, useSaved } from './lib/saved.js'
 import { readShare, shareUrl } from './lib/share.js'
+import { useTheme } from './lib/theme.js'
 import { isActive, matches, toMapFilter } from './live/filters.js'
 
 const params = new URLSearchParams(window.location.search)
@@ -101,6 +102,7 @@ function useFlightInfo(icao24, callsign) {
 }
 
 export default function App() {
+  const [theme, toggleTheme] = useTheme()
   const store = useMemo(() => createAircraftStore(), [])
   const [status, setStatus] = useState({ transport: '', connection: 'connecting' })
   const [selectedId, setSelectedId] = useState(null)
@@ -264,6 +266,7 @@ export default function App() {
     <div className="relative h-full w-full overflow-hidden">
       <AircraftMap
         store={store}
+        theme={theme}
         selectedId={selectedId}
         selectedAirport={selectedAirport}
         baseTrail={selectedInfo?.trail}
@@ -319,6 +322,17 @@ export default function App() {
                 Analytics
               </button>
             )}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-pressed={theme === 'dark'}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              data-testid="theme-toggle"
+              className="mt-1 ml-1 rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium hover:bg-white/20"
+            >
+              {theme === 'dark' ? '☀ Light' : '☾ Dark'}
+            </button>
             {BENCH === 0 && (
               <div className="mt-1 flex gap-1">
                 {[

@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { usePolledJson } from '../lib/usePolledJson.js'
+import { useTheme } from '../lib/theme.js'
 
 const REFRESH_MS = 10_000
 // One hue for magnitude (counts), one orange to tell a second line apart; text always uses the text colours.
 const BLUE = '#257de0'
 const ORANGE = '#f47230'
-const HEAT = ['#e8f1fc', '#c3dcf7', '#8dbcef', '#4f95e6', '#1f6bc4', '#124a8f']
+const HEAT_LIGHT = ['#e8f1fc', '#c3dcf7', '#8dbcef', '#4f95e6', '#1f6bc4', '#124a8f']
+// On a dark panel "more" is lighter, so the ramp runs from dim to bright.
+const HEAT_DARK = ['#1c2a40', '#244266', '#2f5f96', '#4283d1', '#6fa8ee', '#a9ccf8']
 
 const n = (v) => v.toLocaleString('en-IN')
 const pct = (v, total) => (total > 0 ? `${Math.round((v / total) * 100)}%` : '0%')
@@ -36,6 +39,8 @@ function Bars({ title, note, rows, total, testId }) {
 
 /** Where the aircraft are: one square per degree of latitude and longitude, darker = more aircraft. */
 function HeatGrid({ cells }) {
+  const [theme] = useTheme()
+  const HEAT = theme === 'dark' ? HEAT_DARK : HEAT_LIGHT
   if (!cells.length) return <p className="text-[11px] text-gray-500">No aircraft to place on the map.</p>
   const lats = cells.map((c) => c.lat)
   const lons = cells.map((c) => c.lon)
@@ -90,6 +95,11 @@ const TIME = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 
 
 /** Aircraft tracked over the last two hours (as far back as the server has been running). */
 function ActivityChart({ points, intervalSec }) {
+  const [theme] = useTheme()
+  const dark = theme === 'dark'
+  const GRID = dark ? '#374151' : '#e5e7eb'
+  const AXIS = dark ? '#9ca3af' : '#6b7280'
+  const RING = dark ? '#1f2937' : '#fff'
   const [hover, setHover] = useState(null)
   const [table, setTable] = useState(false)
   if (points.length < 2) {
@@ -121,19 +131,19 @@ function ActivityChart({ points, intervalSec }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Aircraft tracked over time, highest ${n(max)}`} onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
-            <line x1={L} x2={W - 6} y1={y(max * f)} y2={y(max * f)} stroke="#e5e7eb" strokeWidth="1" />
-            <text x={L - 4} y={y(max * f) + 3} textAnchor="end" fontSize="9" fill="#6b7280">{n(Math.round(max * f))}</text>
+            <line x1={L} x2={W - 6} y1={y(max * f)} y2={y(max * f)} stroke={GRID} strokeWidth="1" />
+            <text x={L - 4} y={y(max * f) + 3} textAnchor="end" fontSize="9" fill={AXIS}>{n(Math.round(max * f))}</text>
           </g>
         ))}
         <path d={line('total')} fill="none" stroke={BLUE} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         <path d={line('onGround')} fill="none" stroke={ORANGE} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <text x={L} y={H - 2} fontSize="9" fill="#6b7280">{TIME.format(points[0].time)}</text>
-        <text x={W - 6} y={H - 2} fontSize="9" textAnchor="end" fill="#6b7280">{TIME.format(last.time)} IST</text>
+        <text x={L} y={H - 2} fontSize="9" fill={AXIS}>{TIME.format(points[0].time)}</text>
+        <text x={W - 6} y={H - 2} fontSize="9" textAnchor="end" fill={AXIS}>{TIME.format(last.time)} IST</text>
         {hp && (
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={8} y2={H - 14} stroke="#9ca3af" strokeWidth="1" />
-            <circle cx={x(hover)} cy={y(hp.total)} r="4" fill={BLUE} stroke="#fff" strokeWidth="2" />
-            <circle cx={x(hover)} cy={y(hp.onGround)} r="4" fill={ORANGE} stroke="#fff" strokeWidth="2" />
+            <circle cx={x(hover)} cy={y(hp.total)} r="4" fill={BLUE} stroke={RING} strokeWidth="2" />
+            <circle cx={x(hover)} cy={y(hp.onGround)} r="4" fill={ORANGE} stroke={RING} strokeWidth="2" />
           </g>
         )}
       </svg>

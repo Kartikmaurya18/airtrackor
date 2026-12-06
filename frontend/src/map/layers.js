@@ -7,18 +7,20 @@ export const LABEL_LAYER = 'aircraft-labels'
 
 export const EMPTY = { type: 'FeatureCollection', features: [] }
 
-// Altitude colours (feet). Ground traffic is grey.
-const ALTITUDE_COLOR = [
-  'case',
-  ['==', ['get', 'onGround'], true], '#6b7280',
-  ['interpolate', ['linear'], ['coalesce', ['get', 'alt'], 0],
-    0, '#ea580c',
-    5000, '#d97706',
-    10000, '#65a30d',
-    20000, '#059669',
-    30000, '#0284c7',
-    40000, '#7c3aed'],
-]
+// Altitude colours (feet). Ground traffic is grey. The dark map gets lighter shades of the same hues.
+function altitudeColor(dark) {
+  return [
+    'case',
+    ['==', ['get', 'onGround'], true], dark ? '#9ca3af' : '#6b7280',
+    ['interpolate', ['linear'], ['coalesce', ['get', 'alt'], 0],
+      0, dark ? '#fb923c' : '#ea580c',
+      5000, dark ? '#fbbf24' : '#d97706',
+      10000, dark ? '#a3e635' : '#65a30d',
+      20000, dark ? '#34d399' : '#059669',
+      30000, dark ? '#38bdf8' : '#0284c7',
+      40000, dark ? '#a78bfa' : '#7c3aed'],
+  ]
+}
 
 export function toFeature(a, stale) {
   return {
@@ -36,14 +38,14 @@ export function toFeature(a, stale) {
   }
 }
 
-export function addAircraftLayers(map) {
+export function addAircraftLayers(map, dark = false) {
   map.addSource(TRAIL_SOURCE, { type: 'geojson', data: EMPTY })
   map.addLayer({
     id: 'trail-line',
     type: 'line',
     source: TRAIL_SOURCE,
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': '#2563eb', 'line-width': 2.5, 'line-opacity': 0.8 },
+    paint: { 'line-color': dark ? '#60a5fa' : '#2563eb', 'line-width': 2.5, 'line-opacity': 0.8 },
   })
 
   map.addSource(AIRCRAFT_SOURCE, { type: 'geojson', data: EMPTY, promoteId: 'icao24' })
@@ -61,14 +63,14 @@ export function addAircraftLayers(map) {
       'symbol-sort-key': ['coalesce', ['get', 'alt'], 0],
     },
     paint: {
-      'icon-color': ALTITUDE_COLOR,
+      'icon-color': altitudeColor(dark),
       'icon-opacity': ['case', ['get', 'stale'], 0.35, 1],
       // Selected: dark halo. On the user's watchlist: amber halo.
       'icon-halo-color': [
         'case',
-        ['boolean', ['feature-state', 'selected'], false], '#111827',
+        ['boolean', ['feature-state', 'selected'], false], dark ? '#ffffff' : '#111827',
         ['boolean', ['feature-state', 'watched'], false], '#f59e0b',
-        '#ffffff',
+        dark ? '#0b1220' : '#ffffff',
       ],
       'icon-halo-width': [
         'case',
@@ -92,8 +94,8 @@ export function addAircraftLayers(map) {
       'text-optional': true,
     },
     paint: {
-      'text-color': '#111827',
-      'text-halo-color': '#ffffff',
+      'text-color': dark ? '#e5e7eb' : '#111827',
+      'text-halo-color': dark ? '#0b1220' : '#ffffff',
       'text-halo-width': 1.5,
       'text-opacity': ['case', ['get', 'stale'], 0.45, 1],
     },

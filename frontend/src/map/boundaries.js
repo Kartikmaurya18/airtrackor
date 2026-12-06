@@ -33,7 +33,7 @@ let officialData // fetched once per page; reused if the style is rebuilt (WebGL
  * Applies the India view. Returns a promise resolving to true if the official boundary is drawn.
  * Safe to call again after the style reloads.
  */
-export async function applyBoundaryView(map, beforeLayerId, view = BOUNDARY_VIEW) {
+export async function applyBoundaryView(map, beforeLayerId, view = BOUNDARY_VIEW, dark = false) {
   if (view === 'default') return false
 
   for (const layer of map.getStyle().layers) {
@@ -63,7 +63,7 @@ export async function applyBoundaryView(map, beforeLayerId, view = BOUNDARY_VIEW
       maxzoom: 8,
       layout: { 'line-join': 'round' },
       paint: {
-        'line-color': '#64748b',
+        'line-color': dark ? '#94a3b8' : '#64748b',
         'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.8, 7, 1.4, 11, 2],
       },
     },

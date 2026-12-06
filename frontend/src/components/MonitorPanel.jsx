@@ -1,9 +1,15 @@
 import { usePolledJson } from '../lib/usePolledJson.js'
+import { useTheme } from '../lib/theme.js'
+
+// The line colours are dark shades for a white panel; the dark theme uses lighter shades of the same hues.
+const LIGHTER = { '#0369a1': '#38bdf8', '#047857': '#34d399', '#6d28d9': '#a78bfa', '#b45309': '#fbbf24', '#be123c': '#fb7185' }
 
 const REFRESH_MS = 5000
 
 /** A tiny line chart. Gaps (null values) are left as gaps; nothing is filled in. */
 function Spark({ values, color = '#0369a1', label }) {
+  const [theme] = useTheme()
+  if (theme === 'dark') color = LIGHTER[color] ?? color
   const W = 160
   const H = 36
   const nums = values.filter((v) => v != null)

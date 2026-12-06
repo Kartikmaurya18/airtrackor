@@ -15,7 +15,7 @@ const TYPE_FILTER = [
 ]
 
 /** Circles go under `beforeId` (the trail and aircraft); labels go on top of everything. */
-export function addAirportLayers(map, beforeId) {
+export function addAirportLayers(map, beforeId, dark = false) {
   map.addSource(AIRPORT_SOURCE, { type: 'geojson', data: EMPTY, promoteId: 'code' })
   map.addLayer({
     id: AIRPORT_LAYER,
@@ -25,8 +25,8 @@ export function addAirportLayers(map, beforeId) {
     filter: TYPE_FILTER,
     paint: {
       'circle-radius': ['match', ['get', 'type'], 'large_airport', 5, 'medium_airport', 4, 3],
-      'circle-color': '#ffffff',
-      'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#dc2626', '#334155'],
+      'circle-color': dark ? '#0f172a' : '#ffffff',
+      'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#dc2626', dark ? '#94a3b8' : '#334155'],
       'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 3, 1.5],
     },
   }, beforeId)
@@ -44,7 +44,11 @@ export function addAirportLayers(map, beforeId) {
       'text-anchor': 'top',
       'text-optional': true,
     },
-    paint: { 'text-color': '#334155', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+    paint: {
+      'text-color': dark ? '#cbd5e1' : '#334155',
+      'text-halo-color': dark ? '#0b1220' : '#ffffff',
+      'text-halo-width': 1.5,
+    },
   }) // labels on top: placed before aircraft labels, so busy airports keep their code visible
 }
 

@@ -11,7 +11,10 @@ import { applyBoundaryView } from './boundaries.js'
 setWorkerUrl(workerUrl)
 
 // OpenFreeMap: free vector tiles, no key. Check Indian boundary depiction before any public release (HLD 5).
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+const STYLE_URLS = {
+  light: 'https://tiles.openfreemap.org/styles/positron',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+}
 const MUMBAI = [72.8656, 19.0896]
 
 /**
@@ -24,7 +27,7 @@ const MUMBAI = [72.8656, 19.0896]
  */
 export default function AircraftMap({
   store, selectedId, selectedAirport, baseTrail, playbackTrail = null, filter = null, watched, onSelect, onSelectAirport, onViewportChange,
-  onMapReady, onBoundary,
+  onMapReady, onBoundary, theme = 'light',
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
@@ -34,6 +37,7 @@ export default function AircraftMap({
   const playbackTrailRef = useRef(null)
   const filterRef = useRef(filter)
   const watchedRef = useRef(new Set())
+  const themeRef = useRef(theme)
   const callbacks = useRef({})
   callbacks.current = { onSelect, onSelectAirport, onViewportChange, onMapReady, onBoundary }
 
@@ -41,7 +45,7 @@ export default function AircraftMap({
   useEffect(() => {
     const map = new MapLibreMap({
       container: containerRef.current,
-      style: STYLE_URL,
+      style: STYLE_URLS[themeRef.current] ?? STYLE_URLS.light,
       center: MUMBAI,
       zoom: 7,
       maxPitch: 0,
@@ -98,16 +102,20 @@ export default function AircraftMap({
     map.on('style.load', () => {
       addAircraftIcons(map)
       if (!map.getSource(AIRCRAFT_SOURCE)) {
-        addAircraftLayers(map)
-        addAirportLayers(map, 'trail-line') // under the trail and aircraft
+        const dark = themeRef.current === 'dark'
+        addAircraftLayers(map, dark)
+        addAirportLayers(map, 'trail-line', dark) // under the trail and aircraft
         inSource.clear()
         store.markAllDirty()
-        setTrail(map, trailRef.current)
+        setTrail(map, playbackTrailRef.current ?? trailRef.current)
         applyFilter(map, filterRef.current)
         for (const id of watchedRef.current) map.setFeatureState({ source: AIRCRAFT_SOURCE, id }, { watched: true })
+        // A new base map (theme change) rebuilds the sources, which forgets the selections.
+        if (selectedRef.current) map.setFeatureState({ source: AIRCRAFT_SOURCE, id: selectedRef.current }, { selected: true })
+        if (airportRef.current) map.setFeatureState({ source: AIRPORT_SOURCE, id: airportRef.current }, { selected: true })
       }
       // India view: base-map borders hidden; Survey of India boundary drawn if present (boundaries.js).
-      applyBoundaryView(map, 'airport-points').then((official) => callbacks.current.onBoundary?.(official))
+      applyBoundaryView(map, 'airport-points', undefined, themeRef.current === 'dark').then((official) => callbacks.current.onBoundary?.(official))
       scheduleFlush()
       airports.load()
       if (started) return
@@ -151,6 +159,14 @@ export default function AircraftMap({
       mapRef.current = null
     }
   }, [store])
+
+  // Theme: load the other base map. diff:false makes a full reload, so 'style.load' rebuilds our layers
+  // with the right colours.
+  useEffect(() => {
+    if (themeRef.current === theme) return
+    themeRef.current = theme
+    mapRef.current?.setStyle(STYLE_URLS[theme] ?? STYLE_URLS.light, { diff: false })
+  }, [theme])
 
   // Selected aircraft: highlight with feature-state.
   useEffect(() => {
