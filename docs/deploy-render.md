@@ -175,6 +175,11 @@ traffic only.
 India's boundary from Survey of India (`SOI_BOUNDARY`) is not available on Render: the file is never in Git and
 Render builds from Git. Use a server deployment for it once permission is granted.
 
+**Several cities:** instead of one centre, set `AEROTRACK_ADSBFI_REGIONS` to `india-metros` (Delhi, Mumbai,
+Bengaluru, Chennai, Kolkata, 250 nm each) or your own list, `Name:lat:lon:distNm;Name:lat:lon:distNm` (at most 8).
+Circles are asked one after another to respect adsb.fi's 1 request per second, so each cycle takes a few seconds
+longer (decision D-039). `AEROTRACK_ADSBFI_LAT`, `LON` and `DISTNM` are then ignored.
+
 **Optional second source:** also set `AEROTRACK_ADSBLOL_ENABLED=true` to fill gaps in adsb.fi's coverage with
 adsb.lol (data under the ODbL). It is asked only every 3 minutes (daily limit), so an aircraft seen only there
 appears briefly and fades. The same private, non-commercial rules apply.

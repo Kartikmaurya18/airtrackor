@@ -23,12 +23,21 @@ public final class TestProps {
     }
 
     public static AeroTrackProperties synthetic(int count, double faultRate) {
+        return withAdsbFiBaseUrl(count, faultRate, "https://opendata.adsb.fi/api");
+    }
+
+    /** Same defaults, with adsb.fi's address replaced (a fake local server in tests). */
+    public static AeroTrackProperties withAdsbFiBaseUrl(String baseUrl) {
+        return withAdsbFiBaseUrl(50, 0.0, baseUrl);
+    }
+
+    private static AeroTrackProperties withAdsbFiBaseUrl(int count, double faultRate, String baseUrl) {
         return new AeroTrackProperties(
                 AeroTrackProperties.SourceType.SYNTHETIC,
                 new Freshness(Duration.ofSeconds(15), Duration.ofSeconds(60), Duration.ofSeconds(20)),
                 new State(5, 1200, Duration.ofSeconds(30)),
                 new Synthetic(count, 19.0896, 72.8656, 150, Duration.ofSeconds(1), 42, faultRate, scenario(false)),
-                new AdsbFi("https://opendata.adsb.fi/api", 19.0896, 72.8656, 100, Duration.ofSeconds(5),
+                new AdsbFi(baseUrl, 19.0896, 72.8656, 100, Duration.ofSeconds(5),
                         Duration.ofSeconds(10), "test"),
                 new Realtime(Duration.ofSeconds(1), Duration.ofSeconds(10), 10, 5, Duration.ofSeconds(10), 60, 10_000, 4096, 30,
                         List.of("http://localhost:5173"), List.of(

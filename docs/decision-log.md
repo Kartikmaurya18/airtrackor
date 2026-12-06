@@ -522,3 +522,16 @@ Delhi; password off, simulated.
   conversion across midnight and new year) and a browser test against a real database: range, rewind, trail never
   ahead of the replay, and the map itself drawing exactly one aircraft in single mode.
 - Replays only simulated traffic until a source that permits storage exists (adsb.fi forbids it), as before.
+
+### D-039 Several cities from adsb.fi
+- **Why:** one adsb.fi query reaches at most 250 nm, so one circle cannot cover Delhi, Mumbai, Bengaluru, Chennai and
+  Kolkata. `AEROTRACK_ADSBFI_REGIONS` takes `india-metros` (those five, 250 nm each) or a list
+  `Name:lat:lon:distNm;Name:lat:lon:distNm` (at most 8). Empty keeps the single circle from lat, lon and dist-nm.
+- **Rate limit:** circles are asked one after another, never closer than 1.1 s apart (adsb.fi's public limit is 1
+  request per second). Five circles take about 6 to 7 s per cycle, so positions are a little less fresh than with one
+  circle; they stay inside the 15 s "live" window.
+- **Merging:** an aircraft seen in two overlapping circles appears once, with its newest position. If some circles
+  fail, the rest still count; only when all fail is the poll a failure (and back-off starts).
+- **Measured (6 Dec 2026, afternoon):** about 210 aircraft across the five circles; within 60 nm of each city: Delhi 22,
+  Chennai 8, Kolkata 12, Bengaluru 5, Mumbai 1. Mumbai remains the coverage gap (M-001, M-003).
+- Same terms as before: private, personal, non-commercial; never stored; only behind the site password on a server.
