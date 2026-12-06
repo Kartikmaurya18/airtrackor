@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lerpAngle, mergeRows, positionsAt } from './playbackFeed.js'
+import { effectiveBounds, lerpAngle, mergeRows, positionsAt, trailSegments, windowStartFor } from './playbackFeed.js'
 
 const s = (timeMs, lat, lon, extra = {}) => ({ timeMs, lat, lon, altitudeBaroFt: 1000, trackDeg: 90, ...extra })
 
@@ -51,5 +51,60 @@ describe('mergeRows', () => {
     tracks = mergeRows(tracks, { fields, rows: [row('a', 20, 2), row('a', 30, 1)] }, 15)
     expect(tracks.get('a').map((p) => p.timeMs)).toEqual([20, 30])
     expect(tracks.get('a')[0].lat).toBe(2) // the newer copy wins
+  })
+})
+
+describe('windowStartFor', () => {
+  it('loads mostly ahead when playing forward and mostly behind when rewinding', () => {
+    const t = 1_000_000_000
+    expect(windowStartFor(t, 1)).toBe(t - 2 * 60_000)
+    expect(windowStartFor(t, -1)).toBe(t - 8 * 60_000)
+    // Both windows (10 minutes long) cover t.
+    expect(windowStartFor(t, 1) + 10 * 60_000).toBeGreaterThan(t)
+    expect(windowStartFor(t, -1) + 10 * 60_000).toBeGreaterThan(t)
+  })
+})
+
+describe('effectiveBounds', () => {
+  const range = { oldestMs: 1000, newestMs: 9000 }
+  it('is the whole recording without a chosen window', () => {
+    expect(effectiveBounds(range, { start: null, end: null })).toEqual({ lo: 1000, hi: 9000 })
+  })
+  it('cuts a chosen window to what was recorded', () => {
+    expect(effectiveBounds(range, { start: 3000, end: 5000 })).toEqual({ lo: 3000, hi: 5000 })
+    expect(effectiveBounds(range, { start: 0, end: 99_999 })).toEqual({ lo: 1000, hi: 9000 })
+  })
+  it('ignores a window that misses the recording', () => {
+    expect(effectiveBounds(range, { start: 20_000, end: 30_000 })).toEqual({ lo: 1000, hi: 9000 })
+  })
+  it('has no bounds before anything is recorded', () => {
+    expect(effectiveBounds({ oldestMs: null, newestMs: null }, null)).toEqual({ lo: null, hi: null })
+  })
+})
+
+describe('trailSegments', () => {
+  const samples = [s(0, 19, 72), s(30_000, 19.1, 72.1), s(60_000, 19.2, 72.2), s(600_000, 20, 73), s(630_000, 20.1, 73.1)]
+
+  it('draws only where the aircraft has been up to the playback time', () => {
+    const segs = trailSegments(samples, 45_000, { lat: 19.15, lon: 72.15 })
+    expect(segs).toHaveLength(1)
+    expect(segs[0]).toEqual([[72, 19], [72.1, 19.1], [72.15, 19.15]]) // the 60 s sample is still in the future
+  })
+
+  it('breaks the line at a hole in the recording instead of joining across it', () => {
+    const segs = trailSegments(samples, 640_000, { lat: 20.15, lon: 73.15 })
+    expect(segs).toHaveLength(2)
+    expect(segs[0].at(-1)).toEqual([72.2, 19.2])
+    expect(segs[1][0]).toEqual([73, 20])
+  })
+
+  it('drops a lone point and shows nothing before the first sample', () => {
+    expect(trailSegments(samples, -1)).toEqual([])
+    expect(trailSegments(samples, 0)).toEqual([]) // one point is not a line
+  })
+
+  it('does not attach the current position when it is far after the last sample', () => {
+    const segs = trailSegments(samples.slice(0, 3), 500_000, { lat: 25, lon: 80 })
+    expect(segs).toEqual([[[72, 19], [72.1, 19.1], [72.2, 19.2]]])
   })
 })

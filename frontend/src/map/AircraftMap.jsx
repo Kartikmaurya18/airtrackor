@@ -23,7 +23,7 @@ const MUMBAI = [72.8656, 19.0896]
  * watched: Set of icao24 on the user's watchlist, drawn with an amber halo.
  */
 export default function AircraftMap({
-  store, selectedId, selectedAirport, baseTrail, filter = null, watched, onSelect, onSelectAirport, onViewportChange,
+  store, selectedId, selectedAirport, baseTrail, playbackTrail = null, filter = null, watched, onSelect, onSelectAirport, onViewportChange,
   onMapReady, onBoundary,
 }) {
   const containerRef = useRef(null)
@@ -31,6 +31,7 @@ export default function AircraftMap({
   const selectedRef = useRef(selectedId)
   const airportRef = useRef(selectedAirport)
   const trailRef = useRef([])
+  const playbackTrailRef = useRef(null)
   const filterRef = useRef(filter)
   const watchedRef = useRef(new Set())
   const callbacks = useRef({})
@@ -66,7 +67,8 @@ export default function AircraftMap({
       if (!source) return
       const dirty = store.takeDirty()
       const sel = selectedRef.current
-      if (sel && dirty.upserts.has(sel)) {
+      // In playback the trail is drawn by the playback feed (up to the playback time); nothing is appended here.
+      if (sel && dirty.upserts.has(sel) && !playbackTrailRef.current) {
         const a = dirty.upserts.get(sel)
         const last = trailRef.current.at(-1)
         if (!last || last[0] !== a.lon || last[1] !== a.lat) {
@@ -184,8 +186,16 @@ export default function AircraftMap({
   useEffect(() => {
     trailRef.current = baseTrail ?? []
     const map = mapRef.current
-    if (map) setTrail(map, trailRef.current)
+    if (map && !playbackTrailRef.current) setTrail(map, trailRef.current)
   }, [baseTrail])
+
+  // Playback: the trail comes as separate segments (a hole in the recording is a break, not a straight line).
+  useEffect(() => {
+    playbackTrailRef.current = playbackTrail
+    const map = mapRef.current
+    if (!map) return
+    setTrail(map, playbackTrail ?? trailRef.current)
+  }, [playbackTrail])
 
   // Selected airport highlight.
   useEffect(() => {
@@ -206,9 +216,14 @@ export default function AircraftMap({
   )
 }
 
+/** coords: one line [[lon, lat], ...] or several lines [[[lon, lat], ...], ...] (playback, with breaks). */
 function setTrail(map, coords) {
   const src = map.getSource(TRAIL_SOURCE)
   if (!src) return
+  if (coords.length && Array.isArray(coords[0][0])) {
+    src.setData({ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: coords }, properties: {} })
+    return
+  }
   src.setData(
     coords.length < 2
       ? EMPTY

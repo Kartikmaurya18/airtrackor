@@ -49,6 +49,45 @@ export function positionsAt(tracks, t, { maxGapMs = 180_000, holdMs = 60_000 } =
   return out
 }
 
+/** Where a data window must start so that it covers playback time t when playing forward (dir > 0) or backward. */
+export function windowStartFor(t, dir) {
+  return dir >= 0 ? t - LEAD_MS : t - WINDOW_MS + LEAD_MS
+}
+
+/**
+ * The part of the recording playback is limited to: the chosen window, cut to what was actually recorded.
+ * A window that does not overlap the recording (or ends before it starts) is ignored.
+ */
+export function effectiveBounds(range, win) {
+  if (range?.oldestMs == null || range?.newestMs == null) return { lo: null, hi: null }
+  const lo = Math.max(range.oldestMs, win?.start ?? -Infinity)
+  const hi = Math.min(range.newestMs, win?.end ?? Infinity)
+  return lo < hi ? { lo, hi } : { lo: range.oldestMs, hi: range.newestMs }
+}
+
+/**
+ * The path one aircraft has flown up to time t, as separate segments: a hole in the recording longer than
+ * maxGapMs ends a segment instead of being joined by a straight line. The aircraft's current (interpolated) position
+ * closes the last segment. Segments with fewer than two points are dropped.
+ */
+export function trailSegments(samples, t, current = null, maxGapMs = 180_000) {
+  const segments = []
+  let seg = []
+  let prev = null
+  for (const s of samples) {
+    if (s.timeMs > t) break
+    if (prev && s.timeMs - prev.timeMs > maxGapMs) {
+      segments.push(seg)
+      seg = []
+    }
+    seg.push([s.lon, s.lat])
+    prev = s
+  }
+  if (current && prev && t - prev.timeMs <= maxGapMs) seg.push([current.lon, current.lat])
+  segments.push(seg)
+  return segments.filter((x) => x.length >= 2)
+}
+
 function lastIndexAtOrBefore(samples, t) {
   let lo = 0
   let hi = samples.length - 1
@@ -161,6 +200,51 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
   let lastTick = 0
   let stopped = false
   let error = null
+  let dir = 1 // 1 forward, -1 rewinding
+  let win = { start: null, end: null } // chosen time range (epoch ms); null = open end
+  let trackedId = null // the aircraft whose trail is drawn
+  let trackedSamples = null // its stored positions over the playback range (separate from the area tracks)
+  let trackedToken = 0
+  let focus = false // show only the tracked aircraft
+
+  const bounds = () => effectiveBounds(range, win)
+  const focusActive = () => focus && trackedId != null && trackedSamples != null
+
+  function trailFor(time) {
+    const here = positionsAt(new Map([[trackedId, trackedSamples]]), time)[0] ?? null
+    return trailSegments(trackedSamples, time, here)
+  }
+
+  /** Loads the tracked aircraft's stored positions for the whole playback range (one aircraft: a few thousand rows). */
+  async function loadTracked() {
+    const id = trackedId
+    const token = ++trackedToken
+    trackedSamples = null
+    const { lo, hi } = bounds()
+    if (!id || lo == null) {
+      report()
+      return
+    }
+    const samples = []
+    let cursor = lo
+    while (cursor <= hi && samples.length < 50_000) {
+      const end = Math.min(hi + 1000, cursor + 24 * 3_600_000)
+      const res = await fetchJson(
+        `/api/v1/aircraft/${encodeURIComponent(id)}/history?from=${new Date(cursor).toISOString()}&to=${new Date(end).toISOString()}&limit=10000`,
+      )
+      if (stopped || token !== trackedToken) return
+      if (!res.ok) break
+      for (const p of res.data.points) {
+        samples.push({
+          timeMs: Date.parse(p.time), lat: p.lat, lon: p.lon, altitudeBaroFt: p.altitudeBaroFt, onGround: p.onGround,
+          groundSpeedKt: p.groundSpeedKt, trackDeg: p.trackDeg, callsign: p.callsign,
+        })
+      }
+      cursor = res.data.truncated && res.data.nextFrom ? Date.parse(res.data.nextFrom) : end
+    }
+    trackedSamples = samples.sort((a, b) => a.timeMs - b.timeMs)
+    render()
+  }
 
   function report() {
     onStatus({
@@ -180,6 +264,13 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
         simulated: range?.simulated ?? false,
         disabled: range?.disabled ?? false,
         ready: range != null,
+        direction: dir,
+        windowStart: bounds().lo,
+        windowEnd: bounds().hi,
+        trackedId,
+        trackedLoaded: trackedSamples != null,
+        focus: focusActive(),
+        trail: trackedSamples && t != null ? trailFor(t) : null,
       },
     })
   }
@@ -207,6 +298,11 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
       // Start 30 minutes back, but not in the first minute of recordings (aircraft are still being sampled).
       t = Math.min(range.newestMs, Math.max(range.oldestMs + 60_000, range.newestMs - 30 * 60_000))
     }
+    {
+      const { lo, hi } = bounds()
+      if (t != null && lo != null) t = Math.min(Math.max(t, lo), hi)
+    }
+    if (trackedId && trackedSamples == null) loadTracked() // selected before the range was known
     report()
   }
 
@@ -243,18 +339,25 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
   }
 
   function ensureLoaded() {
-    if (t == null || !view) return
+    if (t == null || !view || focusActive()) return
     if (t < loadedFrom || t >= loadedTo || !covers(loadedBox, view)) {
-      load(t - LEAD_MS, true)
-    } else if (loadedTo - t < PREFETCH_MS && !loading && range?.newestMs != null && loadedTo <= range.newestMs) {
+      load(windowStartFor(t, dir), true)
+    } else if (dir > 0 && loadedTo - t < PREFETCH_MS && !loading && range?.newestMs != null && loadedTo <= range.newestMs) {
       load(loadedTo, false)
+    } else if (dir < 0 && t - loadedFrom < PREFETCH_MS && !loading && range?.oldestMs != null && loadedFrom > range.oldestMs) {
+      load(windowStartFor(t, dir), true) // rewinding: re-centre the window on the past
     }
   }
 
   function render() {
     if (t == null || stopped) return
-    const inWindow = t >= loadedFrom && t < loadedTo
-    const shown = inWindow ? positionsAt(tracks, t) : []
+    let shown
+    if (focusActive()) {
+      shown = positionsAt(new Map([[trackedId, trackedSamples]]), t)
+    } else {
+      const inWindow = t >= loadedFrom && t < loadedTo
+      shown = inWindow ? positionsAt(tracks, t) : []
+    }
     store.applySnapshot(range?.simulated ? shown.map((a) => ({ ...a, synthetic: true })) : shown, t)
     report()
   }
@@ -264,9 +367,13 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
     const dt = now - lastTick
     lastTick = now
     if (playing && t != null) {
-      t += dt * speed
-      if (range?.newestMs != null && t >= range.newestMs) {
-        t = range.newestMs
+      t += dir * dt * speed
+      const { lo, hi } = bounds()
+      if (hi != null && dir > 0 && t >= hi) {
+        t = hi
+        playing = false
+      } else if (lo != null && dir < 0 && t <= lo) {
+        t = lo
         playing = false
       }
     }
@@ -292,7 +399,19 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
     },
     play() {
       if (t == null) return
-      if (range?.newestMs != null && t >= range.newestMs - 1000) t = range.oldestMs // at the end: start over
+      const { lo, hi } = bounds()
+      dir = 1
+      if (hi != null && t >= hi - 1000) t = lo // at the end: start over
+      playing = true
+      lastTick = performance.now()
+      report()
+    },
+    /** Plays backwards at the chosen speed; stops at the start of the range. */
+    rewind() {
+      if (t == null) return
+      const { lo, hi } = bounds()
+      dir = -1
+      if (lo != null && t <= lo + 1000) t = hi // at the start: continue from the end
       playing = true
       lastTick = performance.now()
       report()
@@ -302,9 +421,33 @@ export function createPlaybackFeed({ store, onStatus, fetchJson = getJson, maxSp
       report()
     },
     seek(time) {
-      if (range?.oldestMs == null) return
-      t = Math.min(Math.max(time, range.oldestMs), range.newestMs)
+      const { lo, hi } = bounds()
+      if (lo == null) return
+      t = Math.min(Math.max(time, lo), hi)
       ensureLoaded()
+      render()
+    },
+    /** Limits playback to [start, end] (epoch ms, either may be null for "no limit"). Returns an error text or null. */
+    setWindow(start, end) {
+      if (start != null && end != null && start >= end) return 'The start must be before the end.'
+      win = { start, end }
+      const { lo, hi } = bounds()
+      if (t != null && lo != null) t = Math.min(Math.max(t, lo), hi)
+      if (trackedId) loadTracked()
+      ensureLoaded()
+      render()
+      return null
+    },
+    /** The aircraft whose trail is drawn (and, with focus, the only one shown). null = none. */
+    track(id) {
+      if (id === trackedId) return
+      trackedId = id
+      if (!id) focus = false
+      loadTracked()
+    },
+    setFocus(on) {
+      focus = Boolean(on)
+      if (!focus) ensureLoaded()
       render()
     },
     setSpeed(s) {

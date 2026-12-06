@@ -504,3 +504,21 @@ Delhi; password off, simulated.
   against a real PostgreSQL in Docker.
 - Found while testing: `AnalyticsApiTest` added an aircraft to an application context that other test classes share;
   it now has its own context.
+
+### D-038 Playback upgrades: time range, rewind, trail, single aircraft
+- **Time range:** From and To boxes (typed and shown in IST) and quick choices (last 15 minutes, last hour, whole
+  recording) limit playback. The slider, play and rewind all stay inside the range; a range that ends before it starts
+  is refused with a message, and a range outside what was recorded is ignored.
+- **Rewind:** plays backwards at the chosen speed. The loaded 10-minute window sits mostly behind playback time when
+  rewinding and mostly ahead when playing forward, so neither direction waits for data. At the start of the range it
+  stops; pressing it again there continues from the end.
+- **Trail:** when an aircraft is selected during playback, its trail is drawn from its own stored positions, only up
+  to the playback time (it never runs ahead of the replay). A hole in the recording longer than 3 minutes is a break
+  in the line, not a straight line drawn across it. The trail does not depend on the 10-minute window, so it is long
+  enough to be useful.
+- **Single-aircraft mode:** "Show only <callsign>" keeps just that aircraft on the map, replayed from its stored track
+  (up to 50,000 positions, loaded in 24-hour pieces through the existing history endpoint).
+- No new server endpoint was needed. Tested with unit tests (window placement, range clipping, trail breaks, IST
+  conversion across midnight and new year) and a browser test against a real database: range, rewind, trail never
+  ahead of the replay, and the map itself drawing exactly one aircraft in single mode.
+- Replays only simulated traffic until a source that permits storage exists (adsb.fi forbids it), as before.

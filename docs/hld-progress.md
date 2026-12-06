@@ -47,7 +47,7 @@ results are in [performance.md](performance.md).
 | MVP | Callsign and ICAO24 search | ✅ Also registration, flight number (6E 5173) and airports |
 | MVP | Session trails, data age and source labels | ✅ |
 | Version 1 | Stored history | ✅ Synthetic only (adsb.fi may not be stored) |
-| Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025) |
+| Version 1 | Playback | ✅ time slider, play/pause, speeds 1–120× (D-025); time range, rewind, trail, single aircraft (D-038) |
 | Version 1 | Airport pages | ✅ Airport panel with live aircraft and status; shareable link per airport and aircraft (D-033) |
 | Version 1 | Accounts, saved filters, alerts | 🟡 accounts ✅ (Google sign-in, delete anytime); filters and watchlists ✅ (D-027); in-app alerts ✅ (D-028); e-mail alerts ✅ (D-029, needs an SMTP account); demo take-off queue ✅ (D-030) |
 | Version 1 | Wider India coverage | 🟡 Code handles all of India; free data coverage is the limit |

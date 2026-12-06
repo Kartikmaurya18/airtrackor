@@ -133,6 +133,11 @@ export default function App() {
   const lastViewRef = useRef(null) // [bbox, zoom]: handed to a new feed when switching live <-> playback
   const selectedInfo = useSelectedAircraft(selectedId)
 
+  // Playback draws the selected aircraft's trail up to the playback time (needs its recorded track).
+  useEffect(() => {
+    if (mode === 'playback') feedRef.current?.track?.(selectedId)
+  }, [mode, selectedId, status.playback?.ready])
+
   const onStatus = useCallback((patch) => {
     if (patch.limits?.maxBboxSpanDeg) maxSpanRef.current = patch.limits.maxBboxSpanDeg
     setStatus((s) => ({ ...s, ...patch }))
@@ -262,6 +267,7 @@ export default function App() {
         selectedId={selectedId}
         selectedAirport={selectedAirport}
         baseTrail={selectedInfo?.trail}
+        playbackTrail={mode === 'playback' && selectedId ? (status.playback?.trail ?? []) : null}
         filter={mapFilter}
         watched={saved.watchedAircraft}
         onSelect={(id) => {
@@ -433,7 +439,12 @@ export default function App() {
               pause: () => feedRef.current?.pause?.(),
               seek: (t) => feedRef.current?.seek?.(t),
               setSpeed: (x) => feedRef.current?.setSpeed?.(x),
+              rewind: () => feedRef.current?.rewind?.(),
+              setWindow: (a, b) => feedRef.current?.setWindow?.(a, b) ?? null,
+              setFocus: (on) => feedRef.current?.setFocus?.(on),
             }}
+            selectedId={selectedId}
+            selectedLabel={selected?.callsign ?? null}
             onExit={() => setMode('live')}
           />
         </div>
