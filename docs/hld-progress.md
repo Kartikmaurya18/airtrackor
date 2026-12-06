@@ -76,7 +76,7 @@ results are in [performance.md](performance.md).
 | Airport and weather data | ✅ OurAirports airports + runways, aviationweather.gov METAR |
 | Reference data jobs | 🟡 Imported once at startup; no scheduled refresh |
 | State processor: validate, detect events | ✅ including airport movements and holding (D-019) |
-| State processor: merge several sources | 🟡 adsb.fi circles for several cities and adsb.lol as a gap filler (D-032, D-039); no licensed multi-source merge |
+| State processor: merge several sources | 🟡 adsb.fi circles for several cities, adsb.lol and OpenSky as gap fillers (D-032, D-039, D-040); no licensed multi-source merge |
 | PostgreSQL + PostGIS | ✅ |
 | Valkey, broker (Valkey Pub/Sub or Kafka) | ⏸ not triggered: one instance meets the targets |
 | Separate ingestion service with standby | ⏸ |

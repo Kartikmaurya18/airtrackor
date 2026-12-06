@@ -535,3 +535,18 @@ Delhi; password off, simulated.
 - **Measured (6 Dec 2026, afternoon):** about 210 aircraft across the five circles; within 60 nm of each city: Delhi 22,
   Chennai 8, Kolkata 12, Bengaluru 5, Mumbai 1. Mumbai remains the coverage gap (M-001, M-003).
 - Same terms as before: private, personal, non-commercial; never stored; only behind the site password on a server.
+
+### D-040 OpenSky Network as a third source
+- **Why:** with no receiver of our own, Mumbai has very few aircraft on adsb.fi. In the earlier coverage test (M-003)
+  OpenSky saw the most fresh aircraft in the wide Mumbai circle (9.1 against adsb.fi's 2.3 at 250 nm).
+- **Order:** adsb.fi first, then adsb.lol, then OpenSky. Each later source fills only aircraft the earlier ones do not
+  currently have (after the same hold-off), so a duplicate never overrides a better position. Each source has its
+  own schedule and its own failure handling; one failing never stops the others.
+- **Quota:** OpenSky charges credits by the size of the area (1 to 4). Anonymous is 400 credits a day, signed in
+  (OAuth2 client credentials) 4,000. The app computes the cheapest safe interval from the box size and refuses a
+  shorter configured one at start-up (same idea as adsb.lol). It also reads the rate-limit headers and backs off.
+- **Honesty:** OpenSky positions are often old, so any older than `aerotrack.opensky.max-age` (60 s) are dropped
+  rather than shown as live; missing values stay missing; the secret is never written to logs or errors.
+- **Terms:** research and non-commercial use; attribution "The OpenSky Network" is shown. Never stored, private
+  mode only, as for the other community sources.
+- **Not verified:** the OAuth sign-in against the real auth server (no client credentials available yet).

@@ -184,6 +184,13 @@ longer (decision D-039). `AEROTRACK_ADSBFI_LAT`, `LON` and `DISTNM` are then ign
 adsb.lol (data under the ODbL). It is asked only every 3 minutes (daily limit), so an aircraft seen only there
 appears briefly and fades. The same private, non-commercial rules apply.
 
+**Optional third source:** set `AEROTRACK_OPENSKY_ENABLED=true` to fill what adsb.fi and adsb.lol miss with the OpenSky
+Network (decision D-040). Without an account it is asked every 10 minutes by default; the app refuses an interval
+that would use more than 90% of the daily credits (about 8 minutes for a 250 nm circle). With a free OpenSky account
+(create an API client there, then set `AEROTRACK_OPENSKY_CLIENT_ID` and `AEROTRACK_OPENSKY_CLIENT_SECRET`) the budget is
+about ten times larger and the interval can go down to about 1 minute. OpenSky's data is for research and
+non-commercial use; credit it and keep it private.
+
 ## Test the image locally (as Render runs it)
 
 ```

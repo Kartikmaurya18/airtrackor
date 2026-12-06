@@ -106,6 +106,20 @@ aerotrack:
     poll-interval: 3m
     hold-off: 15s
 
+  # Third source: the OpenSky Network (research and non-commercial use). Used only with source=adsbfi, in the same
+  # private mode. Anonymous access has 400 credits a day: this box costs 2 per request, so about every 8 minutes at
+  # the most. With a free account (client-id and client-secret) it has 4,000 a day and can be asked about every minute.
+  # Positions older than max-age are dropped (OpenSky often returns old ones). The area is the adsb.fi circle above.
+  opensky:
+    enabled: false
+    base-url: https://opensky-network.org/api
+    auth-url: https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token
+    client-id: ""
+    client-secret: ""
+    poll-interval: 10m
+    hold-off: 15s
+    max-age: 60s
+
   realtime:
     batch-interval: 1s
     heartbeat-interval: 10s
