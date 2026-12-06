@@ -25,8 +25,8 @@ Prometheus and Grafana listen on the server itself only. From your computer use 
 `ssh -L 3000:127.0.0.1:3000 -L 9090:127.0.0.1:9090 user@server`. The dashboard is "AeroTrack India"; alert rules
 are in `deploy/monitoring/alerts.yml`.
 
-**Render free plan:** there is no room for Prometheus. Use Render's own metrics and logs, plus an outside uptime
-monitor (below). Note that a monitor calling every few minutes also stops the free service from sleeping.
+**Render free plan:** there is no room for Prometheus. Use the **Monitor** button in the app (live numbers for the last
+10 minutes, D-035), Render's own metrics and logs, plus an outside uptime monitor (below). Note that a monitor calling every few minutes also stops the free service from sleeping.
 
 ### Getting notified
 

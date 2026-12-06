@@ -13,6 +13,7 @@ import FilterPanel from './components/FilterPanel.jsx'
 import WatchlistPanel from './components/WatchlistPanel.jsx'
 import AlertsPanel from './components/AlertsPanel.jsx'
 import AlertToasts from './components/AlertToasts.jsx'
+import MonitorPanel from './components/MonitorPanel.jsx'
 import { notifyDesktop, useAlerts } from './lib/alerts.js'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
@@ -114,6 +115,7 @@ export default function App() {
   const [alertTarget, setAlertTarget] = useState(null) // { icao24, label } when opened from an aircraft
   const [toasts, setToasts] = useState([])
   const [mapReady, setMapReady] = useState(false)
+  const [monitorOpen, setMonitorOpen] = useState(false)
   const [shareNotice, setShareNotice] = useState(null)
   const selectionMade = useRef(false)
   const onNewAlerts = useCallback((events) => {
@@ -290,6 +292,16 @@ export default function App() {
               </button>
             )}
             {BENCH === 0 && (
+              <button
+                type="button"
+                aria-expanded={monitorOpen}
+                onClick={() => setMonitorOpen((o) => !o)}
+                className={`mt-1 ml-1 rounded px-2 py-0.5 text-[11px] font-medium ${monitorOpen ? 'bg-white text-gray-900' : 'bg-white/10 hover:bg-white/20'}`}
+              >
+                Monitor
+              </button>
+            )}
+            {BENCH === 0 && (
               <div className="mt-1 flex gap-1">
                 {[
                   ['filter', filterOn ? 'Filter · on' : 'Filter'],
@@ -379,6 +391,8 @@ export default function App() {
         <StatusBar status={status} summary={summary} />
         {BENCH > 0 && <FpsMeter />}
       </div>
+
+      {monitorOpen && <MonitorPanel onClose={() => setMonitorOpen(false)} />}
 
       {mode === 'playback' && (
         <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-amber-500/95 px-4 py-1 text-xs font-semibold tracking-wide text-amber-950 shadow-lg">

@@ -152,6 +152,7 @@ results are in [performance.md](performance.md).
 | k6 load tests | 🟡 a Node load tester instead (k6 not installed) |
 | Actuator, Micrometer | ✅ |
 | Prometheus, Grafana | ✅ optional Compose stack with alert rules and a dashboard (D-031) |
+| In-app monitoring page | ✅ messages per second, aircraft, connections, API time, failures, data freshness (D-035) |
 | Structured logs | ✅ JSON (ECS) in the prod profile |
 | OpenTelemetry, central logging | ❌ Phase 6 |
 | Sign-in (Spring Security + OpenID Connect) | ✅ Google; sessions in PostgreSQL; CSRF (D-026) |

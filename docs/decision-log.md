@@ -448,3 +448,19 @@ Delhi; password off, simulated.
   10 live connections may be too few).
 - **No staging environment:** it needs a second server (money). CI builds the production images and tests them,
   and `-p <name>` runs a throwaway copy of the stack on one machine.
+
+### D-035 In-app monitoring page
+- **What:** a "Monitor" button opens a panel with six tiles and ten-minute charts: incoming messages per second,
+  active aircraft, WebSocket connections, API response time (median and 95th percentile), processing failures, and
+  data freshness. Numbers come from the server's own meters through `GET /api/v1/ops/stats`; the server samples them
+  every 5 s and keeps the last 120 samples (10 minutes) in memory.
+- **Honest numbers:** a rate is the change in a real counter over the real time between two readings. The first
+  reading has nothing to compare with and shows "–", never zero. Gaps stay gaps in the charts.
+- **API time** has its own timer (`ApiLatencyFilter`) because Spring's per-URL timers cannot be combined into one
+  95th percentile. The monitoring page's own requests are left out of it, so watching the page does not change it.
+- **503 is not an error:** this API answers 503 on purpose when a database feature is off (history on the free
+  demo), so 503 is not counted in "API errors". Found by a test, because a healthy demo would otherwise show errors.
+- **Exposure:** it shows how busy the server is, but no aircraft data or secrets. Before a public launch set
+  `AEROTRACK_OPS_ENABLED=false` (the endpoint then does not exist and the panel says monitoring is off), or keep the
+  site behind the password. History is in memory only, so a restart empties the charts; long-term history stays in
+  Prometheus and Grafana (D-031).
