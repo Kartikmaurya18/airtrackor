@@ -1,14 +1,40 @@
 # AeroTrack India
 
-Live flight-tracking prototype: a Java backend ingests aircraft positions, validates them and keeps the latest
-picture; a React + MapLibre map receives live updates over WebSocket.
+A live flight tracker for Indian airspace, built from scratch: a Java backend merges public ADS-B feeds,
+validates every position and streams changes to a map in the browser. Simulated traffic is the default, so it
+runs anywhere with no keys or accounts.
 
-Built phase by phase from the HLD ("AeroTrack India: HLD and roadmap", version 2 draft). Phases 1 to 4 are done
-(private MVP, stored history and airports, measured scaling); see [docs/roadmap-status.md](docs/roadmap-status.md)
-and [docs/performance.md](docs/performance.md). Everything done and left, section by section: [docs/hld-progress.md](docs/hld-progress.md).
+| Light | Dark |
+| --- | --- |
+| ![Light map](docs/screenshots/map-light.png) | ![Dark map](docs/screenshots/map-dark.png) |
 
-> **Data rules.** The default source is **synthetic** (simulated aircraft, clearly labelled). The adsb.fi
-> source is for **personal, non-commercial use only**: do not put it on a public site.
+*Screenshots use simulated aircraft, labelled as such in the app.*
+
+## What it does
+
+- **Live map** with about 300 to thousands of aircraft, updated over WebSocket with per-client views and level of detail.
+- **Three data sources** merged with a primary and gap-fill rule (adsb.fi, adsb.lol, OpenSky), each on its own schedule with rate-limit and failure handling.
+- **Validation**: range and plausibility checks, duplicate, late and jumping positions handled, bad data injectable for tests.
+- **History and playback** (PostgreSQL + PostGIS): time range, rewind, trails, single-aircraft mode.
+- **Airports** with estimated status (holding, runway in use, go-arounds, weather), aircraft search, filters, watchlist, alerts and e-mail alerts.
+- **Analytics and monitoring** panels, Micrometer metrics, light and dark mode.
+
+## Engineering highlights
+
+- Spring Boot 4.2, Java 21, Flyway, JdbcClient; React 19, Vite, Tailwind 4, MapLibre GL.
+- **208 backend tests** (including WebSocket end to end and PostGIS via Testcontainers), Vitest checks and Playwright browser tests.
+- **Measured, not claimed**: load tests and map benchmarks are in [docs/performance.md](docs/performance.md).
+- Every significant choice is written down with its reason in [docs/decision-log.md](docs/decision-log.md); the
+  protocol is specified in [docs/websocket-protocol.md](docs/websocket-protocol.md).
+- Deploys as one container for free (Render) or a full Docker stack; see the guides under [docs/](docs/).
+
+Status: a working prototype built by one person on free data. Phases 1 to 4 of the plan are done
+([docs/roadmap-status.md](docs/roadmap-status.md), [docs/hld-progress.md](docs/hld-progress.md)).
+
+> **Data rules.** The default source is **synthetic** (simulated aircraft, clearly labelled). The live
+> sources (adsb.fi, adsb.lol, OpenSky) are for **personal, non-commercial use only**: this project does not
+> redistribute live data and the live mode is blocked on a public server unless it is password protected.
+> Licensed data would be needed for any public launch.
 
 ## Run everything in Docker
 
@@ -58,7 +84,7 @@ The backend uses port 8081 because 8080 is taken by Jenkins on the dev PC (decis
 ## Test
 
 ```powershell
-cd backend;  mvn test                  # 62 tests, incl. WebSocket end to end and PostGIS via Testcontainers (needs Docker)
+cd backend;  mvn test                  # 208 tests, incl. WebSocket end to end and PostGIS via Testcontainers (needs Docker)
 cd frontend; npm test                  # store and protocol checks
 cd frontend; npx playwright test       # browser tests in Microsoft Edge; needs the backend (db profile for all 3)
 ```
@@ -71,7 +97,7 @@ otherwise loads itself twice.
 
 ```
 backend/   Spring Boot 4.2 modular monolith (com.aerotrack)
-  provider/     one adapter per source: synthetic, adsbfi
+  provider/     one adapter per source: synthetic, adsbfi, merged (adsb.lol, OpenSky)
   validation/   range and plausibility checks
   state/        in-memory latest state + trails + grid index; ChangeDispatcher
   ingest/       poll loop with backoff, feed health, stale eviction
