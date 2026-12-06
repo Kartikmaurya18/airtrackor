@@ -71,10 +71,10 @@ public class MergedProvider implements AircraftProvider {
     @Autowired
     public MergedProvider(AdsbFiProvider adsbfi, AeroTrackProperties props, AdsbLolProperties lol,
                           OpenSkyProperties openSky, AdsbFiMapper mapper, Clock clock) {
-        this(adsbfi::poll, adsbfi.pollInterval(), clock, secondariesFor(props, lol, openSky, mapper, clock));
+        this(adsbfi::poll, adsbfi.pollInterval(), clock, secondariesFor(adsbfi, props, lol, openSky, mapper, clock));
     }
 
-    private static List<Secondary> secondariesFor(AeroTrackProperties props, AdsbLolProperties lol,
+    private static List<Secondary> secondariesFor(AdsbFiProvider adsbfi, AeroTrackProperties props, AdsbLolProperties lol,
                                                   OpenSkyProperties openSky, AdsbFiMapper mapper, Clock clock) {
         List<Secondary> list = new ArrayList<>();
         if (lol.enabled()) {
@@ -83,7 +83,9 @@ public class MergedProvider implements AircraftProvider {
                     MIN_SECOND_INTERVAL, lol.holdOff()));
         }
         if (openSky.enabled()) {
-            OpenSkyClient client = new OpenSkyClient(openSky, props.adsbfi(), clock);
+            List<OpenSkyClient.Box> boxes = adsbfi.regions().stream()
+                    .map(r -> OpenSkyClient.boxAround(r.lat(), r.lon(), r.distNm())).toList();
+            OpenSkyClient client = new OpenSkyClient(openSky, props.adsbfi(), boxes, clock);
             list.add(new Secondary("OpenSky", "aerotrack.opensky.poll-interval", client::poll,
                     openSky.pollInterval(), client.minInterval(), openSky.holdOff()));
         }

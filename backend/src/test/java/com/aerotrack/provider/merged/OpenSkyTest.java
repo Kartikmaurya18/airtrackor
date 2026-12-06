@@ -249,4 +249,26 @@ class OpenSkyTest {
         assertThat(Map.of("cost", OpenSkyClient.creditCost(OpenSkyClient.boxAround(19.0896, 72.8656, 250).squareDegrees())))
                 .containsEntry("cost", 2);
     }
+
+    private static List<OpenSkyClient.Box> fiveCities() {
+        return List.of(OpenSkyClient.boxAround(28.5665, 77.1031, 250), OpenSkyClient.boxAround(19.0896, 72.8656, 250),
+                OpenSkyClient.boxAround(13.1986, 77.7066, 250), OpenSkyClient.boxAround(12.9941, 80.1709, 250),
+                OpenSkyClient.boxAround(22.6547, 88.4467, 250));
+    }
+
+    @Test
+    void fiveCitiesCostTenCreditsACycleSoTheIntervalGrowsAccordingly() {
+        var signedIn = new OpenSkyClient(props("http://x", "id", "secret", Duration.ofMinutes(5)), circle(250), fiveCities(), CLOCK);
+        assertThat(signedIn.minInterval()).isEqualTo(Duration.ofMinutes(4));    // 4000 x 0.9 / 10 = 360 cycles a day
+        var anonymous = new OpenSkyClient(props("http://x", "", "", Duration.ofMinutes(60)), circle(250), fiveCities(), CLOCK);
+        assertThat(anonymous.minInterval()).isEqualTo(Duration.ofMinutes(40));  // 400 x 0.9 / 10 = 36 cycles a day
+    }
+
+    @Test
+    void severalAreasAreAskedOneByOneAndAnAircraftSeenTwiceAppearsOnce() throws Exception {
+        var client = new OpenSkyClient(props(base(), "", "", Duration.ofMinutes(60)), circle(250), fiveCities(), CLOCK);
+        List<PositionReport> reports = client.poll();
+        assertThat(requests).hasSize(5);
+        assertThat(reports).hasSize(1);
+    }
 }

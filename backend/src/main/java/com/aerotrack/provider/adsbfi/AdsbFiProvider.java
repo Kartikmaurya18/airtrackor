@@ -84,6 +84,11 @@ public class AdsbFiProvider implements AircraftProvider {
         return cfg.pollInterval();
     }
 
+    /** The circles asked about (one, or one per city). */
+    public List<AdsbFiRegions.Region> regions() {
+        return regions;
+    }
+
     /**
      * Asks each region in turn (never faster than the provider's 1 request per second) and merges the answers: an
      * aircraft seen in two overlapping circles appears once, with its newest position. If some regions fail the rest

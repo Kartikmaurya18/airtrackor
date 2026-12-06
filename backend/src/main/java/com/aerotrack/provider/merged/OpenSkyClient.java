@@ -44,17 +44,23 @@ class OpenSkyClient {
     }
 
     private final OpenSkyProperties props;
-    private final Box box;
+    private final List<Box> boxes;
     private final Clock clock;
     private final RestClient client;
     private final RestClient authClient;
     private String token;
     private Instant tokenUntil = Instant.EPOCH;
 
+    /** One circle (the single adsb.fi centre). */
     OpenSkyClient(OpenSkyProperties props, AeroTrackProperties.AdsbFi area, Clock clock) {
+        this(props, area, List.of(boxAround(area.lat(), area.lon(), area.distNm())), clock);
+    }
+
+    /** One box per city circle; each is a request (and its credits) per cycle. */
+    OpenSkyClient(OpenSkyProperties props, AeroTrackProperties.AdsbFi area, List<Box> boxes, Clock clock) {
         this.props = props;
         this.clock = clock;
-        this.box = boxAround(area.lat(), area.lon(), area.distNm());
+        this.boxes = List.copyOf(boxes);
         HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(area.timeout()).build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
@@ -81,11 +87,41 @@ class OpenSkyClient {
     /** The shortest interval that stays within the day's credits for this box and sign-in state. */
     Duration minInterval() {
         int perDay = props.signedIn() ? SIGNED_IN_CREDITS_PER_DAY : ANONYMOUS_CREDITS_PER_DAY;
-        double requestsPerDay = perDay * CREDIT_SHARE / creditCost(box.squareDegrees());
-        return Duration.ofSeconds((long) Math.ceil(86_400 / requestsPerDay));
+        int creditsPerCycle = boxes.stream().mapToInt(b -> creditCost(b.squareDegrees())).sum();
+        double cyclesPerDay = perDay * CREDIT_SHARE / creditsPerCycle;
+        return Duration.ofSeconds((long) Math.ceil(86_400 / cyclesPerDay));
     }
 
+    /**
+     * Asks each box in turn and merges the answers: an aircraft seen in two overlapping boxes appears once, with its
+     * newest position. If some boxes fail the rest still count; only when all fail is the poll a failure.
+     */
     List<PositionReport> poll() throws ProviderException {
+        Map<String, PositionReport> merged = new java.util.LinkedHashMap<>();
+        ProviderException firstFailure = null;
+        int failed = 0;
+        for (Box box : boxes) {
+            try {
+                for (PositionReport r : pollBox(box)) {
+                    merged.merge(r.icao24(), r, (x, y) -> y.positionTime().isAfter(x.positionTime()) ? y : x);
+                }
+            } catch (ProviderException e) {
+                failed++;
+                if (firstFailure == null) {
+                    firstFailure = e;
+                }
+                if (boxes.size() > 1) {
+                    log.warn("OpenSky area failed: {}", e.getMessage());
+                }
+            }
+        }
+        if (failed == boxes.size()) {
+            throw firstFailure;
+        }
+        return new java.util.ArrayList<>(merged.values());
+    }
+
+    private List<PositionReport> pollBox(Box box) throws ProviderException {
         try {
             RestClient.RequestHeadersSpec<?> request = client.get().uri(
                     "/states/all?lamin={a}&lomin={b}&lamax={c}&lomax={d}",

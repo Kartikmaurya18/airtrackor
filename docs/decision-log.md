@@ -550,3 +550,7 @@ Delhi; password off, simulated.
 - **Terms:** research and non-commercial use; attribution "The OpenSky Network" is shown. Never stored, private
   mode only, as for the other community sources.
 - **Not verified:** the OAuth sign-in against the real auth server (no client credentials available yet).
+- **Several cities (added later):** OpenSky asks one box per adsb.fi circle (for `india-metros`, five boxes of about 2
+  credits each, 10 a cycle), one after another, merging duplicates by newest position. The safe interval follows the
+  total: about 4 minutes signed in, 40 minutes anonymous. Measured live: 189 positions per cycle, 30 not seen by the
+  other sources.

@@ -188,7 +188,7 @@ appears briefly and fades. The same private, non-commercial rules apply.
 Network (decision D-040). Without an account it is asked every 10 minutes by default; the app refuses an interval
 that would use more than 90% of the daily credits (about 8 minutes for a 250 nm circle). With a free OpenSky account
 (create an API client there, then set `AEROTRACK_OPENSKY_CLIENT_ID` and `AEROTRACK_OPENSKY_CLIENT_SECRET`) the budget is
-about ten times larger and the interval can go down to about 1 minute. OpenSky's data is for research and
+about ten times larger. With `india-metros` every city circle costs credits, so the shortest interval is about 4 minutes signed in (set `AEROTRACK_OPENSKY_POLL_INTERVAL=4m`) and 40 minutes anonymous; for one circle it is about 1 minute. OpenSky's data is for research and
 non-commercial use; credit it and keep it private.
 
 ## Test the image locally (as Render runs it)
