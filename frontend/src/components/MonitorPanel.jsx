@@ -1,36 +1,6 @@
-import { useEffect, useState } from 'react'
-import { getJson } from '../lib/api.js'
+import { usePolledJson } from '../lib/usePolledJson.js'
 
 const REFRESH_MS = 5000
-
-/** Polls the server's own numbers while the panel is open. */
-function useOpsStats() {
-  const [state, setState] = useState({ data: null, error: null, off: false })
-  useEffect(() => {
-    let stop = false
-    let timer
-    const controller = new AbortController()
-    const load = async () => {
-      try {
-        const res = await getJson('/api/v1/ops/stats', { signal: controller.signal })
-        if (stop) return
-        if (res.ok) setState({ data: res.data, error: null, off: false })
-        else if (res.status === 404) setState({ data: null, error: null, off: true })
-        else setState((s) => ({ ...s, error: `The server answered ${res.status || 'nothing'}.` }))
-      } catch {
-        return
-      }
-      if (!stop) timer = setTimeout(load, REFRESH_MS)
-    }
-    load()
-    return () => {
-      stop = true
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [])
-  return state
-}
 
 /** A tiny line chart. Gaps (null values) are left as gaps; nothing is filled in. */
 function Spark({ values, color = '#0369a1', label }) {
@@ -88,7 +58,7 @@ function uptime(sec) {
 
 /** Developer dashboard: how the server and the data pipeline are doing right now. */
 export default function MonitorPanel({ onClose }) {
-  const { data, error, off } = useOpsStats()
+  const { data, error, off } = usePolledJson('/api/v1/ops/stats', REFRESH_MS)
   const series = data?.series ?? []
   const cur = data?.current
   const fail = data?.failures

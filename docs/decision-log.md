@@ -464,3 +464,21 @@ Delhi; password off, simulated.
   `AEROTRACK_OPS_ENABLED=false` (the endpoint then does not exist and the panel says monitoring is off), or keep the
   site behind the password. History is in memory only, so a restart empties the charts; long-term history stays in
   Prometheus and Grafana (D-031).
+
+### D-036 Aviation analytics panel
+- **What:** an "Analytics" button opens counts of the aircraft the server tracks right now (the whole covered area,
+  not only the map view): by type group, by altitude band, by country of registration, per degree square on a map
+  grid, and the total over the last two hours. Data: `GET /api/v1/analytics/overview` (cached 5 s). Switch off with
+  `AEROTRACK_ANALYTICS_ENABLED=false`.
+- **Nothing is guessed.** Type group comes only from the reported ICAO type code (no code: "Not reported", unknown
+  code: "Other type"). Altitude "not reported" is its own row, not zero. "Unknown" rows are listed last whatever their
+  size. Every chart's rows add up to the total (tested).
+- **Country means country of registration**, read from the aircraft's 24-bit address block, not where it flies or
+  where the airline is based. The table lists the larger blocks only; the rest show as "Other registration".
+  Simulated aircraft use an unallocated range on purpose and show "Simulated (no country)", so the demo cannot show
+  a made-up country mix. 👤 Check the table against ICAO Annex 10 Volume III before using it for anything beyond a chart.
+- **Activity over time** is the server's own two-hour memory (a point every 30 s). A restart empties it. Longer
+  history by type or country would need the position history in the database, which holds simulated traffic only (adsb.fi
+  forbids storing its data), so it is not offered.
+- Charts: one blue for counts, a light-to-dark blue ramp for density, orange only to tell the second line apart.
+  Hover text on every bar and square, and a table view of the time chart.

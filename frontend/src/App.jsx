@@ -14,6 +14,7 @@ import WatchlistPanel from './components/WatchlistPanel.jsx'
 import AlertsPanel from './components/AlertsPanel.jsx'
 import AlertToasts from './components/AlertToasts.jsx'
 import MonitorPanel from './components/MonitorPanel.jsx'
+import AnalyticsPanel from './components/AnalyticsPanel.jsx'
 import { notifyDesktop, useAlerts } from './lib/alerts.js'
 import { createAircraftStore } from './live/aircraftStore.js'
 import { createRestPollingFeed } from './live/restPollingFeed.js'
@@ -116,6 +117,7 @@ export default function App() {
   const [toasts, setToasts] = useState([])
   const [mapReady, setMapReady] = useState(false)
   const [monitorOpen, setMonitorOpen] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(false)
   const [shareNotice, setShareNotice] = useState(null)
   const selectionMade = useRef(false)
   const onNewAlerts = useCallback((events) => {
@@ -295,10 +297,20 @@ export default function App() {
               <button
                 type="button"
                 aria-expanded={monitorOpen}
-                onClick={() => setMonitorOpen((o) => !o)}
+                onClick={() => { setMonitorOpen((o) => !o); setAnalyticsOpen(false) }}
                 className={`mt-1 ml-1 rounded px-2 py-0.5 text-[11px] font-medium ${monitorOpen ? 'bg-white text-gray-900' : 'bg-white/10 hover:bg-white/20'}`}
               >
                 Monitor
+              </button>
+            )}
+            {BENCH === 0 && (
+              <button
+                type="button"
+                aria-expanded={analyticsOpen}
+                onClick={() => { setAnalyticsOpen((o) => !o); setMonitorOpen(false) }}
+                className={`mt-1 ml-1 rounded px-2 py-0.5 text-[11px] font-medium ${analyticsOpen ? 'bg-white text-gray-900' : 'bg-white/10 hover:bg-white/20'}`}
+              >
+                Analytics
               </button>
             )}
             {BENCH === 0 && (
@@ -393,6 +405,7 @@ export default function App() {
       </div>
 
       {monitorOpen && <MonitorPanel onClose={() => setMonitorOpen(false)} />}
+      {analyticsOpen && <AnalyticsPanel onClose={() => setAnalyticsOpen(false)} />}
 
       {mode === 'playback' && (
         <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-full bg-amber-500/95 px-4 py-1 text-xs font-semibold tracking-wide text-amber-950 shadow-lg">
