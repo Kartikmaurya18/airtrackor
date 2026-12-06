@@ -15,8 +15,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// The extra property gives this class its own application context: it adds an aircraft to the store, and other test
+// classes share (and count what is in) the context that has identical properties.
 @SpringBootTest(properties = {"aerotrack.ingest.enabled=false",
-        "aerotrack.flight-info.base-url=classpath:standing-data"})
+        "aerotrack.flight-info.base-url=classpath:standing-data", "test.isolated-context=analytics"})
 @AutoConfigureMockMvc
 class AnalyticsApiTest {
 
@@ -36,5 +38,10 @@ class AnalyticsApiTest {
                 .andExpect(jsonPath("$.byCountry").isArray())
                 .andExpect(jsonPath("$.cells").isArray())
                 .andExpect(jsonPath("$.source.id").exists());
+    }
+
+    @Test
+    void routeAnalyticsAnswers503WhenHistoryIsOff() throws Exception {
+        mvc.perform(get("/api/v1/aircraft/801777/analytics")).andExpect(status().isServiceUnavailable());
     }
 }

@@ -1,6 +1,7 @@
 import { fmt } from '../lib/format.js'
 import WatchButton from './WatchButton.jsx'
 import ShareButton from './ShareButton.jsx'
+import FlightAnalytics from './FlightAnalytics.jsx'
 
 const stripNulls = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
@@ -55,7 +56,7 @@ function RouteBlock({ flight }) {
 export default function AircraftPanel({ aircraft: live, details, history, flight, icao24, ageMs, stale, watch, onAlert, onClose }) {
   const aircraft = live ? { ...details, ...stripNulls(live) } : null
   return (
-    <aside className="pointer-events-auto w-80 max-w-[calc(100vw-1.5rem)] rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
+    <aside className="pointer-events-auto max-h-[calc(100vh-7rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg bg-white text-sm shadow-xl ring-1 ring-black/5">
       <header className="flex items-start justify-between gap-2 border-b border-gray-100 px-4 py-3">
         <div>
           <h2 className="text-lg leading-tight font-semibold text-gray-900" title={flight?.flightNumber ? 'Probable flight number, derived from the callsign' : undefined}>
@@ -126,6 +127,7 @@ export default function AircraftPanel({ aircraft: live, details, history, flight
             </Row>
           </dl>
           <HistoryLine history={history} />
+          <FlightAnalytics icao24={icao24} />
           {aircraft.synthetic && (
             <p className="rounded-b-lg bg-violet-50 px-4 py-2 text-xs text-violet-800">
               Simulated aircraft. Not a real flight.

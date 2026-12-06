@@ -68,6 +68,42 @@ class PersistenceIntegrationTest {
     }
 
     @Test
+    void flightAnalyticsAreWorkedOutFromStoredPositions() throws Exception {
+        awaitTrue(() -> jdbc.sql("SELECT count(*) FROM airport").query(Long.class).single() > 0, 20);
+        Instant now = Instant.now();
+        // On the ground at Mumbai (VABB), then climbing north, one stored position every 5 minutes.
+        double[][] track = {
+                {-30, 19.0887, 72.8679, 0, 1, 0}, {-25, 19.0887, 72.8679, 0, 1, 0},
+                {-20, 19.5, 72.9, 20000, 0, 300}, {-15, 20.0, 72.9, 30000, 0, 360}, {-10, 20.5, 72.9, 35000, 0, 420}};
+        for (double[] t : track) {
+            jdbc.sql("""
+                    INSERT INTO aircraft_position (icao24, position_time, lat, lon, location, altitude_baro_ft, on_ground,
+                        ground_speed_kt, source, synthetic)
+                    VALUES ('f2aaaa', ?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?, ?, ?, 'synthetic', true)""")
+                    .params(java.sql.Timestamp.from(now.plus((long) t[0], ChronoUnit.MINUTES)), t[1], t[2], t[2], t[1],
+                            (int) t[3], t[4] == 1, t[5])
+                    .update();
+        }
+
+        mvc.perform(get("/api/v1/aircraft/f2aaaa/analytics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.simulated").value(true))
+                .andExpect(jsonPath("$.stats.points").value(5))
+                .andExpect(jsonPath("$.stats.coveragePct").value(100))
+                .andExpect(jsonPath("$.stats.maxAltitudeFt").value(35000))
+                .andExpect(jsonPath("$.stats.distanceNm").value(org.hamcrest.Matchers.allOf(
+                        org.hamcrest.Matchers.greaterThan(80.0), org.hamcrest.Matchers.lessThan(90.0))))
+                .andExpect(jsonPath("$.stats.departure.airportCode").value("BOM"))
+                .andExpect(jsonPath("$.stats.arrival.airportCode").doesNotExist())
+                .andExpect(jsonPath("$.stats.arrival.note").value(org.hamcrest.Matchers.containsString("ends in the air")));
+        mvc.perform(get("/api/v1/aircraft/f2bbbb/analytics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stats.points").value(0))
+                .andExpect(jsonPath("$.stats.distanceNm").doesNotExist());
+        mvc.perform(get("/api/v1/aircraft/nothex/analytics")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void migrationCreatesDailyPartitionsAroundToday() {
         List<String> parts = jdbc.sql("""
                 SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid

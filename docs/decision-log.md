@@ -482,3 +482,25 @@ Delhi; password off, simulated.
   forbids storing its data), so it is not offered.
 - Charts: one blue for counts, a light-to-dark blue ramp for density, orange only to tell the second line apart.
   Hover text on every bar and square, and a table view of the time chart.
+
+### D-037 Flight analytics for one aircraft
+- **What:** the aircraft panel shows distance flown, time on record, average speed, top ground speed, average and
+  highest altitude, and departure and arrival, worked out from the aircraft's stored positions (last hour).
+  `GET /api/v1/aircraft/{icao24}/analytics?from=&to=` (same window rules as `/history`). Needs the database, like
+  history; without it the section is hidden.
+- **Only what the record supports.**
+  - Distance, time and speed count only between two stored positions less than 5 minutes apart. A longer hole is
+    not bridged with a straight line; it lowers the "covered" share, which the panel shows, with a warning below 90%.
+  - Average altitude is time-weighted and skips positions with no altitude (never read as 0) and ground time.
+  - **Departure and arrival** are named only when the track starts or ends on the ground within 3 nm of a known
+    airport. A recording that starts or ends in the air says "Not observed", and nothing is guessed from the usual
+    route. (Airline and usual route from community data stay separate, in the route block.)
+- **Two speeds can differ.** Average speed is distance divided by the time between stored positions; top speed is
+  what the aircraft reported. With the simulator the average runs about 8% higher because stored times follow receive
+  time (D-005) while it moves in fixed steps. The panel explains this in a tooltip.
+- **Simulated flights** are labelled "Worked out from simulated positions". Real aircraft need a source that
+  permits storage (adsb.fi does not), so this is for simulated traffic until a licence exists.
+- Tested with hand-checkable numbers (0.5° of latitude = 30 nm), hole handling, missing altitude, ground time, and
+  against a real PostgreSQL in Docker.
+- Found while testing: `AnalyticsApiTest` added an aircraft to an application context that other test classes share;
+  it now has its own context.

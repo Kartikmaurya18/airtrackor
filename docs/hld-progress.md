@@ -154,6 +154,7 @@ results are in [performance.md](performance.md).
 | Prometheus, Grafana | ✅ optional Compose stack with alert rules and a dashboard (D-031) |
 | In-app monitoring page | ✅ messages per second, aircraft, connections, API time, failures, data freshness (D-035) |
 | Aviation analytics panel | ✅ by type, altitude, country of registration, map squares, activity over time (D-036) |
+| Flight analytics (per aircraft) | ✅ distance, time, speed, altitude, departure and arrival when observed (D-037); simulated traffic only until a source permits storage |
 | Structured logs | ✅ JSON (ECS) in the prod profile |
 | OpenTelemetry, central logging | ❌ Phase 6 |
 | Sign-in (Spring Security + OpenID Connect) | ✅ Google; sessions in PostgreSQL; CSRF (D-026) |
