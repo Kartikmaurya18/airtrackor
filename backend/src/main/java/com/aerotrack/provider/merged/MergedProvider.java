@@ -19,6 +19,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.FutureTask;
 
 /**
  * adsb.fi plus slower second sources (adsb.lol, OpenSky), merged by {@link SourceMerger}. adsb.fi is polled as usual;
@@ -55,6 +58,8 @@ public class MergedProvider implements AircraftProvider {
         final Secondary source;
         final SourceMerger merger;
         Instant nextPoll = Instant.EPOCH;
+        /** The request that is under way or waiting to be collected; null when there is none. */
+        FutureTask<List<PositionReport>> pending;
 
         SecondaryState(Secondary source) {
             this.source = source;
@@ -66,12 +71,14 @@ public class MergedProvider implements AircraftProvider {
     private final List<SecondaryState> secondaries = new ArrayList<>();
     private final Duration primaryInterval;
     private final Clock clock;
+    private final Executor background;
     private final String id;
 
     @Autowired
     public MergedProvider(AdsbFiProvider adsbfi, AeroTrackProperties props, AdsbLolProperties lol,
                           OpenSkyProperties openSky, AdsbFiMapper mapper, Clock clock) {
-        this(adsbfi::poll, adsbfi.pollInterval(), clock, secondariesFor(adsbfi, props, lol, openSky, mapper, clock));
+        this(adsbfi::poll, adsbfi.pollInterval(), clock, secondariesFor(adsbfi, props, lol, openSky, mapper, clock),
+                task -> Thread.ofVirtual().name("second-source").start(task));
     }
 
     private static List<Secondary> secondariesFor(AdsbFiProvider adsbfi, AeroTrackProperties props, AdsbLolProperties lol,
@@ -99,7 +106,13 @@ public class MergedProvider implements AircraftProvider {
                 secondary, secondInterval, MIN_SECOND_INTERVAL, holdOff)));
     }
 
+    /** Second sources asked on the calling thread, so tests see the answer in the same poll. */
     MergedProvider(Fetch primary, Duration primaryInterval, Clock clock, List<Secondary> seconds) {
+        this(primary, primaryInterval, clock, seconds, Runnable::run);
+    }
+
+    MergedProvider(Fetch primary, Duration primaryInterval, Clock clock, List<Secondary> seconds,
+                   Executor background) {
         StringBuilder name = new StringBuilder("adsb.fi");
         for (Secondary s : seconds) {
             if (s.interval().compareTo(s.minInterval()) < 0) {
@@ -112,6 +125,7 @@ public class MergedProvider implements AircraftProvider {
         this.primary = primary;
         this.primaryInterval = primaryInterval;
         this.clock = clock;
+        this.background = background;
         this.id = name.toString();
     }
 
@@ -148,18 +162,15 @@ public class MergedProvider implements AircraftProvider {
         List<PositionReport> merged = primary.poll(); // a failure here is the feed failing, as before
         Instant now = clock.instant();
         for (SecondaryState s : secondaries) {
-            List<PositionReport> got = List.of();
-            if (!now.isBefore(s.nextPoll)) {
+            // A second source can take a long time (or time out), so the map never waits for it: it is asked in
+            // the background and its answer is used by the first poll that finds it ready.
+            if (s.pending == null && !now.isBefore(s.nextPoll)) {
                 s.nextPoll = now.plus(s.source.interval());
-                try {
-                    got = s.source.fetch().poll();
-                } catch (ProviderException e) {
-                    Duration wait = e.retryAfter().filter(r -> r.compareTo(s.source.interval()) > 0)
-                            .orElse(s.source.interval());
-                    s.nextPoll = now.plus(wait);
-                    log.warn("{} failed: {}. Asking again in {} s", s.source.name(), e.getMessage(), wait.toSeconds());
-                }
+                Fetch fetch = s.source.fetch();
+                s.pending = new FutureTask<>(fetch::poll);
+                background.execute(s.pending);
             }
+            List<PositionReport> got = collect(s, now);
             int before = merged.size();
             merged = s.merger.merge(merged, got, now);
             if (!got.isEmpty()) {
@@ -167,5 +178,27 @@ public class MergedProvider implements AircraftProvider {
             }
         }
         return merged;
+    }
+
+    /** The finished answer of a second source, or nothing while it is still being fetched. */
+    private List<PositionReport> collect(SecondaryState s, Instant now) {
+        if (s.pending == null || !s.pending.isDone()) {
+            return List.of();
+        }
+        FutureTask<List<PositionReport>> done = s.pending;
+        s.pending = null;
+        try {
+            return done.get();
+        } catch (ExecutionException e) {
+            Duration wait = s.source.interval();
+            if (e.getCause() instanceof ProviderException failure) {
+                wait = failure.retryAfter().filter(r -> r.compareTo(s.source.interval()) > 0).orElse(wait);
+            }
+            s.nextPoll = now.plus(wait);
+            log.warn("{} failed: {}. Asking again in {} s", s.source.name(), e.getCause().getMessage(), wait.toSeconds());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return List.of();
     }
 }

@@ -125,6 +125,29 @@ class MergedProviderTest {
     }
 
     @Test
+    void aSlowSecondSourceNeverHoldsUpTheMap() throws Exception {
+        List<Runnable> waiting = new ArrayList<>(); // the request is "under way" until the test runs it
+        int[] second = {0};
+        MergedProvider provider = new MergedProvider(() -> List.of(report("aaaaaa", "adsb.fi", clock.now)),
+                Duration.ofSeconds(5), clock,
+                List.of(new MergedProvider.Secondary("OpenSky", "aerotrack.opensky.poll-interval",
+                        () -> {
+                            second[0]++;
+                            return List.of(report("bbbbbb", "opensky", clock.now));
+                        }, Duration.ofMinutes(4), Duration.ofMinutes(4), Duration.ofSeconds(15))),
+                waiting::add);
+
+        assertThat(describe(provider.poll())).containsExactly("aaaaaa:adsb.fi");
+        clock.now = clock.now.plus(Duration.ofMinutes(5));
+        assertThat(describe(provider.poll())).containsExactly("aaaaaa:adsb.fi");
+        assertThat(waiting).as("no second request while one is under way").hasSize(1);
+
+        waiting.getFirst().run();
+        assertThat(describe(provider.poll())).containsExactly("aaaaaa:adsb.fi", "bbbbbb:opensky");
+        assertThat(second[0]).isEqualTo(1);
+    }
+
+    @Test
     void aFailingPrimaryIsStillAFeedFailure() {
         MergedProvider provider = new MergedProvider(() -> { throw new ProviderException("down", new RuntimeException()); },
                 List::of, Duration.ofSeconds(5), Duration.ofMinutes(3), Duration.ofSeconds(15), clock);

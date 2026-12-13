@@ -554,3 +554,6 @@ Delhi; password off, simulated.
   credits each, 10 a cycle), one after another, merging duplicates by newest position. The safe interval follows the
   total: about 4 minutes signed in, 40 minutes anonymous. Measured live: 189 positions per cycle, 30 not seen by the
   other sources.
+- **Background fetching (added later):** adsb.lol and OpenSky are asked in the background and their answer is used by
+  the next poll that finds it ready. Before this, a slow or timing-out request stopped the map updating (seen on the
+  deployed server as a pause of about a minute every 4 minutes).
