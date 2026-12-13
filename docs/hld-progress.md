@@ -35,7 +35,7 @@ results are in [performance.md](performance.md).
 | --- | --- |
 | adsb.fi: free, 1 request/s, 250 nm, personal use | ✅ Integrated. Found `now` is in **seconds**, not milliseconds, and its clock runs 4–6 s ahead (D-005, D-006) |
 | Mumbai snapshot: 3 aircraft | ✅ Repeated: 1–5 fresh aircraft within 100 nm; Delhi 31. Mumbai is a coverage gap (M-001, M-003) |
-| ADS-B Exchange streaming: price unknown | 🟡 Enquiry email drafted (docs/outreach); 👤 not sent |
+| ADS-B Exchange streaming: price unknown | 🟡 Enquiry email drafted; 👤 not sent |
 | No schedules, origin or destination | 🟡 Origin/destination now shown from community route data (CC0, D-018). Schedules and flight status still need a licence |
 | Own receiver on hold (legal) | 👤 Still on hold |
 
@@ -287,7 +287,7 @@ uptime monitor; ❌ central logs and error tracking.
 ## What is left, in order (all need you)
 
 1. 👤 **Decide learning-only or commercial.** It changes how much of the rest matters.
-2. 👤 **Send the provider emails** (docs/outreach) and run the coverage script in the morning and late night. No
+2. 👤 **Send the provider emails** and run the coverage script in the morning and late night. No
    public real data without written permission.
 3. 👤 **Reviews before the site password comes off:** map boundary (Survey of India permission, legal check),
    privacy and data protection, sensitive-aircraft policy, an independent security check.

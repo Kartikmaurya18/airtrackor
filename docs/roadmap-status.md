@@ -20,7 +20,7 @@ Tracks the HLD roadmap (section 8) phase by phase. "Done when" criteria are copi
 | Repeatable Mumbai coverage test | Done: `scripts/mumbai-check.ps1`. First runs logged in M-001 |
 | Multi-source comparison (adsb.fi, adsb.lol, OpenSky) | Done: `scripts/coverage-compare.mjs`. Evening run logged in M-003 |
 | Run it in the morning, evening and late night | **Open** (owner: you); evening done |
-| Provider questions (pricing and terms) | Drafted: `docs/outreach/provider-emails.md`; **sending is open** (owner: you) |
+| Provider questions (pricing and terms) | Drafted; **sending is open** (owner: you) |
 | Receiver and map-boundary legal guidance | **Open** (owner: you) |
 | Learning-only or commercial product decision | **Open** (owner: you) |
 | Stages 2 to 4 detailed design | Partly: protocol, validation, schema and scaling decisions are written down (`websocket-protocol.md`, D-005 to D-017) |

@@ -41,7 +41,7 @@ Run `bash deploy/fetch-soi-boundary.sh` locally to see it.
 
 ## Before turning it on for the public site
 
-1. **Send the permission request to Survey of India** (email 6 in `docs/outreach/provider-emails.md`).
+1. **Send the permission request to Survey of India** (drafted).
 2. Ask the legal reviewer:
    - Is the SoI outline (with the notice and credit) sufficient, or must state boundaries also be shown?
    - Are other base-map labels in or near the boundary acceptable?

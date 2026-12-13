@@ -225,7 +225,7 @@ updates within 2 s, ingest 28.8 ms p95. Reconnect storm (1,000 clients in 2 s): 
 - A route is a callsign's usual route, not a schedule. Each answer checks that the aircraft's position fits a
   leg (detour at most 1.2 × leg + 60 nm) and warns when it does not.
 - Simulated aircraft never get real airline or route data. Search accepts flight numbers ("6E 5173" finds IGO5173).
-- Schedules, delays and gates still need a licensed source (see docs/outreach/provider-emails.md).
+- Schedules, delays and gates still need a licensed source (provider enquiries are kept outside this repository).
 
 ### M-005 Route coverage on live data
 29 Nov 2026, about 01:55 IST, adsb.fi, 250 nm around Delhi: 50 aircraft. Route found for 43 (86%), 5 had no
@@ -276,7 +276,7 @@ Geospatial Guidelines, 15 Feb 2021). `deploy/fetch-soi-boundary.sh` downloads So
 zoom 8 with the credit "Boundary: Source: Survey of India, Government of India", keeps the base map's own boundary
 lines hidden, and hides region labels using Pakistan's administrative names inside India's boundary. SoI's copyright
 policy requires written permission to reproduce its material, so the file is never committed (public repository)
-and is deployed only with `SOI_BOUNDARY=on` (default off). Permission request: outreach email 6. Review note:
+and is deployed only with `SOI_BOUNDARY=on` (default off). Permission request: drafted, kept outside this repository. Review note:
 `docs/map-boundaries.md`.
 
 ### D-023 Render free plan as the first host

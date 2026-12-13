@@ -22,7 +22,7 @@ runs anywhere with no keys or accounts.
 ## Engineering highlights
 
 - Spring Boot 4.2, Java 21, Flyway, JdbcClient; React 19, Vite, Tailwind 4, MapLibre GL.
-- **208 backend tests** (including WebSocket end to end and PostGIS via Testcontainers), Vitest checks and Playwright browser tests.
+- **203 backend tests** (including WebSocket end to end and PostGIS via Testcontainers), Vitest checks and Playwright browser tests.
 - **Measured, not claimed**: load tests and map benchmarks are in [docs/performance.md](docs/performance.md).
 - Every significant choice is written down with its reason in [docs/decision-log.md](docs/decision-log.md); the
   protocol is specified in [docs/websocket-protocol.md](docs/websocket-protocol.md).
@@ -84,7 +84,7 @@ The backend uses port 8081 because 8080 is taken by Jenkins on the dev PC (decis
 ## Test
 
 ```powershell
-cd backend;  mvn test                  # 208 tests, incl. WebSocket end to end and PostGIS via Testcontainers (needs Docker)
+cd backend;  mvn test                  # 203 tests, incl. WebSocket end to end and PostGIS via Testcontainers (needs Docker)
 cd frontend; npm test                  # store and protocol checks
 cd frontend; npx playwright test       # browser tests in Microsoft Edge; needs the backend (db profile for all 3)
 ```
@@ -110,7 +110,7 @@ frontend/  React 19 + Vite + Tailwind 4 + MapLibre GL JS 6 (JavaScript)
   live/         plain-JS aircraft store, WebSocket / REST / benchmark feeds, protocol checks
   map/          MapLibre layers (one GeoJSON source, SDF icons), map component
   components/   status bar, search, details panel, banners
-docs/      HLD progress checklist, decision log, WebSocket protocol, roadmap status, performance, outreach,
+docs/      HLD progress checklist, decision log, WebSocket protocol, roadmap status, performance,
            deployment guides, map-boundary review note
 scripts/   mumbai-check.ps1: 5-minute adsb.fi coverage check around Mumbai
            coverage-compare.mjs: adsb.fi vs adsb.lol vs OpenSky, same area, same moment
